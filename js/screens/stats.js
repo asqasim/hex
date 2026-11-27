@@ -1,0 +1,6 @@
+/* Offline stats and game replay. */
+let RV;
+function stats(){const a=ST.filter(x=>x.mode=='ai'),l=ST.filter(x=>x.mode=='local'),L=['Easy','Medium','Hard','Expert'];
+$('#sb').innerHTML=ST.length?`<table><tr><th>Mode<th>Played<th>Won<tr>${[0,1,2,3].map(v=>{const g=a.filter(x=>x.lvl==v);return`<tr><td>Computer, ${L[v]}<td>${g.length}<td>${g.filter(x=>x.win).length}`}).join('')}<tr><td>One screen<td>${l.length}<td>Red ${l.filter(x=>x.w==1).length}, Blue ${l.filter(x=>x.w==2).length}</table><h3 style="margin-top:1rem">Recent</h3>`+ST.map((x,i)=>[x,i]).slice(-8).reverse().map(([x,i])=>`<div class="row"><span class="mu">${new Date(x.t).toLocaleString()}: ${x.mode=='ai'?(x.win?'Won':'Lost')+' vs '+L[x.lvl]:'Local game'} on ${x.n}x${x.n}</span>${x.mv?`<button onclick="replay(${i})">Replay</button>`:''}</div>`).join(''):'No games yet. Play one and it will show up here.'}
+function replay(i){const x=ST[i];RV={mv:x.mv,n:x.n,w:x.w,k:x.mv.length};show('replay');rv()}
+function rv(){const s=rpl(RV.mv,RV.k,RV.n);$('#rvb').innerHTML=svgBoard(RV.n,s.cells,RV.k==RV.mv.length?winPath(s.cells,RV.n,RV.w)||[]:[],s.last);$('#rvs').max=RV.mv.length;$('#rvs').value=RV.k;$('#rvt').textContent=`Move ${RV.k} of ${RV.mv.length}`}

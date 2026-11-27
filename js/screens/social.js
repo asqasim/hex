@@ -1,0 +1,8 @@
+/* Leaderboard, friends and admin demo screens (sample data until accounts exist). */
+const NM=['Amir','Zara','Bilal','Hina','Omar','Sana','Kaito','Lena','Mateo','Priya','Ivan','Noor'],CT=['Pakistan','Japan','Germany','Brazil','India','Spain'];let lt='Global';
+function board(){$('#lt').innerHTML=['Global','Weekly','Pakistan'].map(t=>`<button class="${t==lt?'on':''}" onclick="lt='${t}';board()">${t}</button>`).join('');
+const off=lt=='Weekly'?-80:lt=='Pakistan'?-150:0;$('#lb').innerHTML='<tr><th>#<th>Player<th>Rating<th>Wins</tr>'+NM.map((n,i)=>`<tr><td>${i+1}<td>${n} <span class="mu">${CT[i%6]}</span><td>${1900-i*47+off}<td>${120-i*8}</tr>`).join('')+`<tr><td>-<td>${S.name} (you)<td colspan=2 class="mu">Unranked: sign in to play ranked</tr>`}
+const FR=[['Amir','online'],['Zara','in a game'],['Bilal','offline'],['Hina','online']];
+function friends(){$('#fl').innerHTML=FR.map(f=>`<tr><td>${f[0]}<td class="mu">${f[1]}<td><button onclick="toast('Invite sent to ${f[0]} (demo)')">Invite</button></tr>`).join('')}
+function addF(){const v=$('#fh').value.trim();if(!v)return;FR.push([v.slice(0,20),'offline']);$('#fh').value='';friends();toast('Friend request sent (demo)')}
+function admin(){const K=[['Visitors today',184],['Games today',162],['Live players',14],['Signups',9]],Rp=[['Bilal','chat spam'],['Omar','leaves games']];$('#ad').innerHTML='<div class="g2">'+K.map(k=>`<div class="card"><h3>${k[0]}</h3><b style="font-size:1.6rem">${k[1]}</b></div>`).join('')+'</div><div class="card" style="margin-top:1rem"><h3>Reports</h3><table>'+Rp.map(r=>`<tr><td>${r[0]}<td class="mu">${r[1]}<td><button onclick="toast('Banned (demo)')">Ban</button></tr>`).join('')+'</table></div>'}
