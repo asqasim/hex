@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hex</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,6 90,28 90,72 50,94 10,72 10,28' fill='%23ffcb47'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+
+<header>
+  <button id="bk" class="rb" aria-label="Back" onclick="back()">&lsaquo;</button>
+  <div id="np"></div>
+</header>
+
+<main>
+  <!-- Screens rendered by JS (see js/screens) -->
+  <section id="s-home" class="scr"></section>
+  <section id="s-setup" class="scr"></section>
+  <section id="s-online" class="scr"></section>
+  <section id="s-rooms" class="scr"></section>
+  <section id="s-room" class="scr"></section>
+  <section id="s-profile" class="scr"></section>
+  <section id="s-settings" class="scr"></section>
+
+  <section id="s-game" class="scr">
+    <div id="gb"></div>
+    <aside class="gside">
+      <div class="gh" id="gh"></div>
+      <div class="pl" id="pl1"></div>
+      <div class="pl" id="pl2"></div>
+      <div id="clk" class="clk"></div>
+      <div class="gst"><span id="status"></span><span class="mu" id="mvs"></span></div>
+      <button id="swb" class="p" onclick="swap()">Swap sides</button>
+      <div class="gbar">
+        <button onclick="gmenu()" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <button id="ub" onclick="undo()" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button id="cb" onclick="sheet()" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6A8 8 0 1 1 21 12z"/></svg><b id="un"></b></button>
+      </div>
+    </aside>
+  </section>
+
+  <section id="s-board" class="scr">
+    <h2>Leaderboard</h2>
+    <p class="mu">Sample data. Real rankings arrive with accounts.</p>
+    <div class="row tabs" id="lt"></div>
+    <div class="card" style="margin-top:.8rem"><table id="lb"></table></div>
+  </section>
+
+  <section id="s-friends" class="scr">
+    <h2>Friends</h2>
+    <p class="mu">Demo list. Real friends arrive with accounts.</p>
+    <div class="card">
+      <table id="fl"></table>
+      <div class="row" style="margin-top:.8rem"><input id="fh" placeholder="Friend’s handle" style="flex:1"><button onclick="addF()">Add friend</button></div>
+    </div>
+  </section>
+
+  <section id="s-stats" class="scr">
+    <h2>Offline stats</h2>
+    <p class="mu">Games against the computer and on one screen. Saved on this device only.</p>
+    <div class="card" id="sb"></div>
+    <button style="margin-top:1rem" onclick="if(confirm('Clear all offline stats?')){ST=[];LS.set('st',ST);stats()}">Clear stats</button>
+  </section>
+
+  <section id="s-replay" class="scr">
+    <h2>Replay</h2>
+    <div id="rvb"></div>
+    <div class="row">
+      <button onclick="RV.k=0;rv()">Start</button>
+      <button onclick="RV.k=Math.max(0,RV.k-1);rv()">Back</button>
+      <input type="range" id="rvs" min="0" value="0" style="flex:1" oninput="RV.k=+this.value;rv()">
+      <button onclick="RV.k=Math.min(RV.mv.length,RV.k+1);rv()">Next</button>
+    </div>
+    <p class="mu" id="rvt"></p>
+  </section>
+
+  <section id="s-admin" class="scr">
+    <h2>Admin dashboard</h2>
+    <p class="mu">Demo numbers. Real analytics need the server.</p>
+    <div id="ad"></div>
+  </section>
+
+  <section id="s-how" class="scr">
+    <h2>Help and Rules</h2>
+    <div class="card" style="max-width:600px">
+      <h3>The goal</h3>
+      <p>Red joins the two red edges. Blue joins the two blue edges. First to link their sides wins, and a draw is impossible.</p>
+      <h3>Your turn</h3>
+      <p>Tap any empty cell to place a stone. Stones never move.</p>
+      <h3>Swap rule</h3>
+      <p>After the first move, the second player may swap sides instead of replying. It keeps the opening fair.</p>
+      <button class="p big" onclick="tut()">Try a practice game</button>
+    </div>
+  </section>
+
+  <section id="s-quit" class="scr">
+    <div class="card" style="max-width:420px;margin:2rem auto;text-align:center">
+      <h2>See you soon!</h2>
+      <p>Thanks for playing Hex.</p>
+      <button class="p big" onclick="show('home')">Back to menu</button>
+    </div>
+  </section>
+</main>
+
+<!-- Result sheet shown after a game -->
+<div id="ov">
+  <div class="card">
+    <h2 id="ot"></h2>
+    <p class="mu" id="osub"></p>
+    <div class="row">
+      <button class="p" onclick="rematch()">Rematch</button>
+      <button onclick="closeResult();show('home')">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- In-game drawers -->
+<div class="gs" id="gs">
+  <div class="row" style="justify-content:space-between"><b>Chat</b><button onclick="sheet()">Close</button></div>
+  <div id="gslot"></div>
+</div>
+<div class="gs" id="gm">
+  <div class="row" style="justify-content:space-between"><b>Menu</b><button onclick="gmenu()">Close</button></div>
+  <div class="stack2" style="margin-top:1rem">
+    <button class="danger" onclick="gmenu();(S.cr===false||confirm('Resign this game?'))&&resign()">Resign game</button>
+    <button onclick="gmenu();leave()">Leave to menu</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Scripts: classic scripts, loaded in dependency order (no build step) -->
+<script src="js/core/utils.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/game/rules.js"></script>
+<script src="js/game/ai.js"></script>
+<script src="js/game/board.js"></script>
+<script src="js/ui/icons.js"></script>
+<script src="js/ui/controls.js"></script>
+<script src="js/ui/nav.js"></script>
+<script src="js/ui/chat.js"></script>
+<script src="js/screens/home.js"></script>
+<script src="js/screens/setup.js"></script>
+<script src="js/screens/multiplayer.js"></script>
+<script src="js/screens/profile.js"></script>
+<script src="js/screens/stats.js"></script>
+<script src="js/screens/settings.js"></script>
+<script src="js/screens/social.js"></script>
+<script src="js/game/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
