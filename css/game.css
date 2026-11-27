@@ -1,0 +1,258 @@
+/* Game screen layout and the board. */
+#un {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  background: var(--r);
+  color: #fff;
+  border-radius: 9px;
+  padding: 0 .35rem;
+  font-size: .7rem;
+}
+#un:empty {
+  display: none;
+}
+body.ing {
+  overflow: hidden;
+}
+body.ing header {
+  display: none;
+}
+body.ing main {
+  padding: 0;
+  max-width: none;
+}
+#s-game.on {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 230px;
+  gap: .8rem;
+  padding: max(.6rem,env(safe-area-inset-top)) max(.8rem,env(safe-area-inset-right)) max(.6rem,env(safe-area-inset-bottom)) max(.8rem,env(safe-area-inset-left));
+}
+#gb {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+#gb svg.bd {
+  width: 100%;
+  height: 100%;
+}
+.pl {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  height: 48px;
+  padding: 0 0 0 .8rem;
+  border: 1px solid var(--ln);
+  border-radius: 24px 12px 12px 24px;
+  background: var(--pn);
+  color: var(--tx);
+}
+.pl b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.pl .sc { width: 40px; height: 46px; margin: 0 -8px 0 auto; flex: none; }
+.gside {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  justify-content: center;
+  min-height: 0;
+}
+.dot {
+  width: 16px;
+  height: 18px;
+  flex: none;
+  border: 0;
+  clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+}
+.clk {
+  height: 34px;
+  line-height: 34px;
+  text-align: center;
+  font: 600 1.1rem Sora,sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+}
+.clk:empty {
+  visibility: hidden;
+}
+.gst {
+  min-height: 60px;
+  font-size: .92rem;
+}
+#status {
+  display: block;
+  font-weight: 500;
+}
+#mvs {
+  display: block;
+}
+.gside [hidden] {
+  display: block;
+  visibility: hidden;
+}
+.gside #cb[hidden] {
+  display: none;
+}
+#swb {
+  height: 44px;
+}
+.gbar {
+  display: flex;
+  gap: .5rem;
+}
+.gbar button {
+  flex: 1;
+  height: 46px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.gbar svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media(max-height:480px) {
+  #s-game.on {
+    grid-template-columns: minmax(0,1fr) 200px;
+  }
+  .pl {
+    height: 44px;
+  }
+  .gst {
+    min-height: 48px;
+  }
+  .gbar button,#swb {
+    height: 40px;
+  }
+  .clk {
+    height: 28px;
+    line-height: 28px;
+  }
+}
+@media(orientation:portrait) and (min-width:701px) {
+  #s-game.on {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0,1fr) auto;
+  }
+  .gside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .clk,.gst,#swb,.gbar {
+    grid-column: 1/-1;
+  }
+}
+@media(orientation:portrait) and (max-width:700px) {
+  body.ing #s-game.on {
+    inset: auto;
+    top: 0;
+    left: 100dvw;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: 0 0;
+    transform: rotate(90deg);
+  }
+}
+svg.bd {
+  display: block;
+  touch-action: manipulation;
+}
+svg.bd .plate {
+  fill: #141836;
+  stroke: var(--ln);
+  stroke-width: 1;
+  rx: 14px;
+}
+svg.bd .c {
+  fill: var(--cell);
+  stroke: #141836;
+  stroke-width: 2;
+  stroke-linejoin: miter;
+}
+svg.bd .c.v1 {
+  fill: var(--r);
+}
+svg.bd .c.v2 {
+  fill: var(--b);
+}
+svg.act .c:not(.v1):not(.v2):hover {
+  fill: color-mix(in srgb,var(--turn,#fff) 38%,var(--cell));
+  cursor: pointer;
+}
+.er,.eb {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.er {
+  stroke: var(--r);
+}
+.eb {
+  stroke: var(--b);
+}
+.won .c:not(.w) {
+  opacity: .4;
+}
+svg.bd .c.w {
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.wl {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .85;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .wl {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw .5s .1s ease-out forwards;
+  }
+  #ov .card {
+    animation: up .25s ease-out both;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.gh {
+  font: 600 .75rem Sora,sans-serif;
+  color: var(--mu);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  text-align: center;
+}
+.er,.eb {
+  transition: opacity .25s;
+}
+svg[data-turn="1"] .eb {
+  opacity: .25;
+}
+svg[data-turn="2"] .er {
+  opacity: .25;
+}

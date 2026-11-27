@@ -1,0 +1,78 @@
+/* Design tokens, reset, typography and page shell. */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+:root {
+  --bg: #0e1124;
+  --pn: #171b36;
+  --pn2: #212650;
+  --ln: #2d3364;
+  --tx: #eceefb;
+  --mu: #8d94c0;
+  --r: #ff5470;
+  --b: #35a7ff;
+  --ac: #ffcb47;
+  --cell: #222753;
+  --dk: #1a1530;
+}
+html,body {
+  margin: 0;
+}
+body {
+  background: radial-gradient(900px 480px at 75% -10%,#1d2250,transparent),var(--bg);
+  color: var(--tx);
+  font: 400 15px/1.5 'DM Sans',system-ui,sans-serif;
+  min-height: 100dvh;
+}
+h1,h2,h3 {
+  font-family: Sora,'DM Sans',sans-serif;
+  font-weight: 700;
+  margin: 0 0 .6em;
+  letter-spacing: -.01em;
+}
+.mu {
+  color: var(--mu);
+  font-size: .9rem;
+}
+label {
+  display: block;
+  color: var(--mu);
+  font-size: .9rem;
+  margin: .9rem 0 .35rem;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--ln);
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: max(.7rem,env(safe-area-inset-top)) 1rem .3rem;
+}
+.rb {
+  width: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: .5rem 1rem 2rem;
+}
+.scr {
+  display: none;
+}
+.row {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.g2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
