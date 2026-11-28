@@ -1,4 +1,17 @@
 /* Settings: tabbed (Sound, Gameplay, Account, Data). */
-let STab='Sound';const sw=(t,k,d)=>`<label><input type="checkbox" ${(S[k]===undefined?d:S[k])?'checked':''} onchange="S.${k}=this.checked;sv()"> ${t}</label>`;
-const TABS={Sound:()=>`<label>Volume</label><input type="range" min="0" max="1" step=".05" value="${S.vol}" oninput="S.vol=+this.value;sv()">${sw('Sound effects','sfx',1)}${sw('Vibrate on moves (phones)','hap',1)}`,Gameplay:()=>`${sw('Mark the last move','last',1)}${sw('Confirm before resigning','cr',1)}`,Account:()=>`<p>${S.signed?'Signed in with Google (demo).':'Playing as a guest. Sign in to save your rating.'}</p><div class="row"><button class="p" onclick="google();settings()">${S.signed?'Sign out':'Sign in with Google'}</button><button onclick="show('profile')">Edit profile</button></div>`,Data:()=>`<p class="mu">Offline stats live only on this device.</p><div class="row"><button onclick="if(confirm('Clear all offline stats?')){ST=[];LS.set('st',ST);toast('Stats cleared')}">Clear stats</button><button onclick="S.vol=.5;S.sfx=true;S.last=true;S.hap=true;S.cr=true;sv();settings()">Reset settings</button><button onclick="show('admin')">Admin (demo)</button></div>`};
-function settings(){$('#s-settings').innerHTML=`<h2>Settings</h2><div class="tabbar" role="tablist">${Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==STab}" class="${t==STab?'on':''}" onclick="STab='${t}';settings()">${t}</button>`).join('')}</div><div class="tabpanel" role="tabpanel">${TABS[STab]()}</div>`}
+let STab = 'Sound'; const sw = (t, k, d) => `<label><input type="checkbox" ${(S[k] === undefined ? d : S[k]) ? 'checked' : ''} onchange="S.${k}=this.checked;sv()"> ${t}</label>`;
+const TABS = {
+  Sound: () => `<label>Volume</label><input type="range" min="0" max="1" step=".05" value="${S.vol}" oninput="S.vol=+this.value;sv()">${sw('Sound effects', 'sfx', 1)}${sw('Vibrate on moves (phones)', 'hap', 1)}`,
+  Gameplay: () => `${sw('Mark the last move', 'last', 1)}${sw('Confirm before resigning', 'cr', 1)}`,
+  Account: () => `<p>${!API.ok ? 'Offline: sign-in is available when the server is reachable.' : S.signed ? 'Signed in with Google as <b>' + esc(S.name) + '</b>.' : 'Playing as a guest. Sign in to keep your rating and appear on the leaderboard.'}</p><div class="row">${API.ok && !S.signed ? '<div id="gbtn2"></div>' : ''}${API.ok && S.signed ? '<button onclick="API.signOut()">Sign out</button>' : ''}<button onclick="show(\'profile\')">Edit profile</button></div>`,
+  Data: () => `<p class="mu">Offline stats and settings live only on this device.</p><div class="row"><button onclick="if(confirm('Clear all offline stats?')){ST=[];LS.set('st',ST);toast('Stats cleared')}">Clear stats</button><button onclick="S.vol=.5;S.sfx=true;S.last=true;S.hap=true;S.cr=true;sv();settings()">Reset settings</button>${API.ok && API.user.admin ? '<button onclick="show(\'admin\')">Admin dashboard</button>' : ''}${API.ok ? '<button class="danger" onclick="deleteAccount()">Delete my account</button>' : ''}</div>`,
+};
+function settings() {
+  $('#s-settings').innerHTML = `<h2>Settings</h2><div class="tabbar" role="tablist">${Object.keys(TABS).map(t => `<button role="tab" aria-selected="${t == STab}" class="${t == STab ? 'on' : ''}" onclick="STab='${t}';settings()">${t}</button>`).join('')}</div><div class="tabpanel" role="tabpanel">${TABS[STab]()}</div>`;
+  API.googleButton($('#gbtn2'));
+}
+async function deleteAccount() {
+  if (!confirm('Delete your account and its data? This cannot be undone.')) return;
+  try { await API.call('DELETE', '/api/me'); } catch (e) { return toast(e.message); }
+  API.clear(); Net.disconnect(); toast('Account deleted'); await API.signOut().catch(() => { });
+}

@@ -1,0 +1,14 @@
+{
+  "name": "hex",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create hex",
+    "db:migrate": "wrangler d1 migrations apply hex --remote",
+    "db:migrate:local": "wrangler d1 migrations apply hex --local"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

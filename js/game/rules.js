@@ -15,3 +15,6 @@ for(const[a,b]of N6){const R=r+a,C=cc+b;if(R<0||C<0||R>=n||C>=n)continue;const k
 
 /* Board state after the first k entries of a move list (-1 marks a swap). */
 function rpl(mv,k,n){const c=new Uint8Array(n*n);let t=1,last=-1;for(let x=0;x<k;x++){const m=mv[x];if(m<0){const i=mv[0],j=(i%n)*n+(i/n|0);c[i]=0;c[j]=2;t=1;last=j}else{c[m]=t;last=m;t=3-t}}return{cells:c,turn:t,last}}
+
+/* The server reuses these rules, so the browser and the server always agree. */
+if(typeof module!=='undefined')module.exports={N6,dist,winPath,rpl};

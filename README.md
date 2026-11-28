@@ -1,17 +1,20 @@
 # Hex
 
-A browser game of Hex: offline vs the computer, pass-and-play on one screen, and a multiplayer
-lobby (simulated for now). Plain HTML, CSS and JavaScript. There is no build step.
+A browser game of Hex: offline vs the computer, pass-and-play on one screen, and real-time multiplayer
+with accounts and a leaderboard. The website is plain HTML, CSS and JavaScript (no build step); the
+backend is a Cloudflare Worker on the free plan.
 
 ## Run it
 
-Open `index.html` in a browser. To serve it locally instead: `python3 -m http.server`, then
-visit http://localhost:8000.
+- **Offline modes only:** open `index.html` in a browser. Multiplayer shows as unavailable.
+- **Everything, locally:** see `DEPLOY.md` ("Run it on your computer"), then open http://localhost:8787.
+- **Put it online for free:** follow `DEPLOY.md`.
 
 ## Structure
 
 ```
 index.html            page shell: header, screen containers, drawers, script list
+privacy.html, terms.html   public policy pages (replace the highlighted placeholders)
 css/
   base.css            tokens, reset, typography, page shell
   components.css      buttons, inputs, cards, tabs, chat, drawers, result sheet
@@ -23,6 +26,13 @@ js/
   ui/                 icons, controls (shared HTML builders), nav (screens, top bar), chat
   screens/            home, setup, multiplayer, profile, stats, settings, social
   main.js             boot
+  net/                api (session, profile), socket (reconnecting WebSocket), online (lobby + room state)
+server/               Cloudflare Worker: worker (routing), api, auth, lobby (Durable Object), room (Durable Object), util
+migrations/           D1 database schema
+wrangler.jsonc        Cloudflare configuration
+_headers              security headers for the static files
+.assetsignore         files that are not published
+DEPLOY.md             step-by-step deployment and the free-plan limits
 ```
 
 Scripts are classic (non-module) scripts loaded in the order listed in `index.html`, so the
@@ -33,9 +43,12 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
 
 - Playable offline: board sizes 7 to 19, swap rule, turn timer, four AI levels, undo, replay,
   head-to-head session score with side swapping.
-- Simulated until a server exists: online players, rooms, chat opponents, leaderboard, friends,
-  Google sign-in, admin numbers.
-- Settings, profile and offline stats are stored in the browser (localStorage).
+- Online (needs the backend): guest and Google accounts, profiles, quick play, private and public rooms,
+  invite links, in-room chat with replies, server-checked games with timers and reconnects, rematches
+  with side swapping, ranked ratings, leaderboard, reports and an admin dashboard.
+- Not built yet: friends list, PWA install.
+- Settings and offline stats stay in the browser (localStorage); accounts, results and rankings live on the server.
+- The game rules in `js/game/rules.js` are shared by the browser and the server.
 
 ## Updates
 

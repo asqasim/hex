@@ -1,0 +1,57 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hex",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-09-16",
+
+  // The website (this folder) is served as static assets. Static requests are free and
+  // unlimited on Cloudflare, so the Worker only runs for /api and /ws.
+  // Files that must not be public are listed in .assetsignore.
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/ws/*"]
+  },
+
+  // Rooms and the lobby. The free plan only supports SQLite-backed Durable Objects.
+  "durable_objects": {
+    "bindings": [
+      { "name": "LOBBY", "class_name": "Lobby" },
+      { "name": "ROOM", "class_name": "Room" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room"] }],
+
+  // Accounts, game history, leaderboard, reports, analytics.
+  // After `npm run db:create`, paste the printed database_id here.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hex",
+      "database_id": "5636ff1b-c514-47d3-a1a8-b8bccc36097e",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Spam control. Limits are per Cloudflare location and approximate.
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "1001", "simple": { "limit": 12, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_WS", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_ROOM", "namespace_id": "1004", "simple": { "limit": 6, "period": 60 } },
+    { "name": "RL_REPORT", "namespace_id": "1005", "simple": { "limit": 5, "period": 60 } }
+  ],
+
+  // Daily clean-up (03:17 UTC).
+  "triggers": { "crons": ["17 3 * * *"] },
+
+  // Public settings. Secrets (SESSION_SECRET, TURNSTILE_SECRET) are set with `wrangler secret put`.
+  "vars": {
+    "GOOGLE_CLIENT_ID": "",
+    "TURNSTILE_SITE_KEY": "",
+    "ADMIN_EMAILS": "",
+    "ANALYTICS": "1"
+  },
+
+  "observability": { "enabled": true }
+}

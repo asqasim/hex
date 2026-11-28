@@ -1,8 +1,23 @@
-/* Leaderboard, friends and admin demo screens (sample data until accounts exist). */
-const NM=['Amir','Zara','Bilal','Hina','Omar','Sana','Kaito','Lena','Mateo','Priya','Ivan','Noor'],CT=['Pakistan','Japan','Germany','Brazil','India','Spain'];let lt='Global';
-function board(){$('#lt').innerHTML=['Global','Weekly','Pakistan'].map(t=>`<button class="${t==lt?'on':''}" onclick="lt='${t}';board()">${t}</button>`).join('');
-const off=lt=='Weekly'?-80:lt=='Pakistan'?-150:0;$('#lb').innerHTML='<tr><th>#<th>Player<th>Rating<th>Wins</tr>'+NM.map((n,i)=>`<tr><td>${i+1}<td>${n} <span class="mu">${CT[i%6]}</span><td>${1900-i*47+off}<td>${120-i*8}</tr>`).join('')+`<tr><td>-<td>${S.name} (you)<td colspan=2 class="mu">Unranked: sign in to play ranked</tr>`}
-const FR=[['Amir','online'],['Zara','in a game'],['Bilal','offline'],['Hina','online']];
-function friends(){$('#fl').innerHTML=FR.map(f=>`<tr><td>${f[0]}<td class="mu">${f[1]}<td><button onclick="toast('Invite sent to ${f[0]} (demo)')">Invite</button></tr>`).join('')}
-function addF(){const v=$('#fh').value.trim();if(!v)return;FR.push([v.slice(0,20),'offline']);$('#fh').value='';friends();toast('Friend request sent (demo)')}
-function admin(){const K=[['Visitors today',184],['Games today',162],['Live players',14],['Signups',9]],Rp=[['Bilal','chat spam'],['Omar','leaves games']];$('#ad').innerHTML='<div class="g2">'+K.map(k=>`<div class="card"><h3>${k[0]}</h3><b style="font-size:1.6rem">${k[1]}</b></div>`).join('')+'</div><div class="card" style="margin-top:1rem"><h3>Reports</h3><table>'+Rp.map(r=>`<tr><td>${r[0]}<td class="mu">${r[1]}<td><button onclick="toast('Banned (demo)')">Ban</button></tr>`).join('')+'</table></div>'}
+/* Leaderboard (live from the server) and the admin dashboard. */
+let lt = 'Global';
+async function board() {
+  const tabs = ['Global', 'Weekly'].concat(S.country ? ['My country'] : []);
+  $('#lt').innerHTML = tabs.map(t => `<button class="${t == lt ? 'on' : ''}" onclick="lt='${t}';board()">${t}</button>`).join('');
+  const T = $('#lb');
+  if (!API.ok) { T.innerHTML = '<tr><td class="mu">The leaderboard needs a connection to the server.'; return; }
+  T.innerHTML = '<tr><td class="mu">Loading…';
+  try {
+    const { rows } = await API.call('GET', '/api/leaderboard?scope=' + (lt == 'Weekly' ? 'weekly' : 'global') + (lt == 'My country' ? '&country=' + encodeURIComponent(S.country) : ''));
+    T.innerHTML = rows.length ? '<tr><th>#<th>Player<th>Rating<th>Wins</tr>' + rows.map(r => `<tr${API.user && r.id == API.user.id ? ' style="font-weight:700"' : ''}><td>${r.rank}<td>${esc(r.name)} <span class="mu">${esc(r.country)}</span><td>${r.rating}<td>${r.wins}</tr>`).join('') : '<tr><td class="mu">No ranked games yet. Sign in and play a ranked game to appear here.';
+  } catch (e) { T.innerHTML = '<tr><td class="mu">' + esc(e.message); }
+}
+async function admin() {
+  const el = $('#ad');
+  if (!API.ok || !API.user.admin) { el.innerHTML = '<div class="card">Admins only.</div>'; return; }
+  try {
+    const s = await API.call('GET', '/api/admin/stats'), r = (await API.call('GET', '/api/admin/reports')).rows;
+    const K = [['Online now', s.online], ['Visits today', s.visitsToday], ['Unique today', s.uniquesToday], ['Games today', s.gamesToday], ['Signups today', s.signupsToday], ['Players', s.users]];
+    el.innerHTML = '<div class="g2">' + K.map(k => `<div class="card"><h3>${k[0]}</h3><b style="font-size:1.6rem">${k[1]}</b></div>`).join('') + '</div><div class="card" style="margin-top:1rem"><h3>Open reports</h3><table>' + (r.length ? r.map(x => `<tr><td>${esc(x.target_name || x.target)}<td class="mu">${esc(x.reason || '')}<td><button onclick="banUser('${x.target}',24)">Suspend 24h</button></tr>`).join('') : '<tr><td class="mu">No open reports.') + '</table></div>';
+  } catch (e) { el.innerHTML = '<div class="card">' + esc(e.message) + '</div>'; }
+}
+async function banUser(id, hours) { try { await API.call('POST', '/api/admin/ban', { uid: id, hours, reason: 'Admin action' }); toast(hours ? 'Suspended' : 'Reinstated'); admin(); } catch (e) { toast(e.message); } }

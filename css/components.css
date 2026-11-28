@@ -469,3 +469,15 @@ input[type=range]::-moz-range-thumb {
   background: var(--ac);
   border: 0;
 }
+
+/* Static pages (privacy, terms) */
+.doc {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+.doc h1 { font-size: 2rem; letter-spacing: 0; margin: 1rem 0 .3rem; }
+.doc h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+.doc p, .doc li { line-height: 1.6; }
+.doc a { color: var(--ac); }
+.doc mark { background: var(--ac); color: var(--dk); padding: 0 .3rem; border-radius: 4px; }

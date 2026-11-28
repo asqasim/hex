@@ -3,3 +3,6 @@ Thumbs.db
 .vscode/
 .idea/
 *.zip
+node_modules/
+.wrangler/
+.dev.vars
