@@ -8,6 +8,15 @@ const captcha = key => !key ? Promise.resolve('') : new Promise(res => {
   setTimeout(() => res(''), 15000);
 });
 
+/* Password stretching happens here, in the browser: PBKDF2 (600,000 rounds) with the email as salt. Only the result
+   is sent, never the password, and the server stores a hash of it. The free Workers plan allows 10 ms of CPU per
+   request, far too little to do this work on the server. */
+async function kdf(email, pw) {
+  const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('hex-game:' + email), iterations: 600000 }, k, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 const API = {
   ok: false, state: 'connecting', cfg: {}, token: null, user: null, banned: '',
   async call(method, path, body) {
@@ -20,7 +29,7 @@ const API = {
   setUser(u, token) {
     if (token) { this.token = token; LS.set('auth', { token }); }
     this.user = u;
-    Object.assign(S, { name: u.name, av: u.avatar, country: u.country || '', bio: u.bio || '', hc: u.hideCountry, signed: u.kind === 'google', joined: u.created }); sv();
+    Object.assign(S, { name: u.name, av: u.avatar, country: u.country || '', bio: u.bio || '', hc: u.hideCountry, signed: u.kind !== 'guest', joined: u.created }); sv();
   },
   clear() { this.token = null; this.user = null; LS.set('auth', null); },
   async newGuest() { const j = await this.call('POST', '/api/guest', { ts: await captcha(this.cfg.turnstileSiteKey) }); this.setUser(j.user, j.token); },
@@ -40,6 +49,11 @@ const API = {
     if (!sessionStorage.getItem('hexHit')) { sessionStorage.setItem('hexHit', 1); this.call('POST', '/api/hit', { ref: document.referrer.slice(0, 100) }).catch(() => { }); }
   },
   async patch(fields) { this.setUser((await this.call('PATCH', '/api/me', fields)).user); },
+  async after(j) { this.setUser(j.user, j.token); Net.reconnect(); },
+  async register(email, pw, name) { const j = await this.call('POST', '/api/register', { email, name, key: await kdf(email, pw), ts: await captcha(this.cfg.turnstileSiteKey) }); await this.after(j); return j.recovery; },
+  async loginEmail(email, pw) { await this.after(await this.call('POST', '/api/login/email', { email, key: await kdf(email, pw) })); },
+  async reset(email, code, pw) { const j = await this.call('POST', '/api/reset', { email, code, key: await kdf(email, pw) }); await this.after(j); return j.recovery; },
+  /* Google sign-in is built but switched off until GOOGLE_CLIENT_ID is set. */
   googleButton(el) {
     const id = this.cfg.googleClientId; if (!id || !el) return;
     loadScript('https://accounts.google.com/gsi/client', () => { google.accounts.id.initialize({ client_id: id, callback: r => API.google(r.credential) }); google.accounts.id.renderButton(el, { theme: 'filled_black', size: 'large', shape: 'pill' }); });

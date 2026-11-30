@@ -68,7 +68,7 @@ export class Lobby {
     if (typeof raw !== 'string' || raw.length > 500) return;
     const a = ws.deserializeAttachment(); let m; try { m = JSON.parse(raw); } catch { return; }
     const now = Date.now(); a.rl = (a.rl || []).filter(t => now - t < 5000); if (a.rl.length >= 10) return ws.close(4429, 'rate'); a.rl.push(now);
-    if (m.t === 'quick') { a.q = { rk: a.kind === 'google' && m.rk ? 1 : 0, ts: now }; ws.send(JSON.stringify({ t: 'queued' })); }
+    if (m.t === 'quick') { a.q = { rk: a.kind !== 'guest' && m.rk ? 1 : 0, ts: now }; ws.send(JSON.stringify({ t: 'queued' })); }
     else if (m.t === 'cancel') { a.q = null; ws.send(JSON.stringify({ t: 'queued', off: 1 })); }
     else if (m.t === 'list') ws.send(JSON.stringify(this.view()));
     ws.serializeAttachment(a); this.dirty();

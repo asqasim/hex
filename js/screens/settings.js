@@ -3,7 +3,9 @@ let STab = 'Sound'; const sw = (t, k, d) => `<label><input type="checkbox" ${(S[
 const TABS = {
   Sound: () => `<label>Volume</label><input type="range" min="0" max="1" step=".05" value="${S.vol}" oninput="S.vol=+this.value;sv()">${sw('Sound effects', 'sfx', 1)}${sw('Vibrate on moves (phones)', 'hap', 1)}`,
   Gameplay: () => `${sw('Mark the last move', 'last', 1)}${sw('Confirm before resigning', 'cr', 1)}`,
-  Account: () => `<p>${!API.ok ? 'Offline: sign-in is available when the server is reachable.' : S.signed ? 'Signed in with Google as <b>' + esc(S.name) + '</b>.' : 'Playing as a guest. Sign in to keep your rating and appear on the leaderboard.'}</p><div class="row">${API.ok && !S.signed ? '<div id="gbtn2"></div>' : ''}${API.ok && S.signed ? '<button onclick="API.signOut()">Sign out</button>' : ''}<button onclick="show(\'profile\')">Edit profile</button></div>`,
+  Account: () => !API.ok ? '<p>Offline: accounts are available when the server is reachable.</p>' : S.signed
+    ? `<p>Signed in as <b>${esc(S.name)}</b>${API.user.email ? ' (' + esc(API.user.email) + ')' : ''}.</p><p class="mu">Your player ID: <code>${esc(API.user.id)}</code></p><div class="row"><button onclick="API.signOut()">Sign out</button><button onclick="show('profile')">Edit profile</button></div>`
+    : '<p>Playing as a guest. Create an account to keep your rating and appear on the leaderboard.</p><div class="row"><button class="p" onclick="authDialog(\'up\')">Create account</button><button onclick="authDialog(\'in\')">Sign in</button><div id="gbtn2"></div></div>',
   Data: () => `<p class="mu">Offline stats and settings live only on this device.</p><div class="row"><button onclick="if(confirm('Clear all offline stats?')){ST=[];LS.set('st',ST);toast('Stats cleared')}">Clear stats</button><button onclick="S.vol=.5;S.sfx=true;S.last=true;S.hap=true;S.cr=true;sv();settings()">Reset settings</button>${API.ok && API.user.admin ? '<button onclick="show(\'admin\')">Admin dashboard</button>' : ''}${API.ok ? '<button class="danger" onclick="deleteAccount()">Delete my account</button>' : ''}</div>`,
 };
 function settings() {

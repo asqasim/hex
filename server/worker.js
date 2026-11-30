@@ -4,6 +4,7 @@ import { verify } from './auth.js';
 import { json, fail, CODE_RE, sha } from './util.js';
 export { Lobby } from './lobby.js';
 export { Room } from './room.js';
+export { Account } from './account.js';
 
 /* WebSocket upgrade: the session token travels in the Sec-WebSocket-Protocol header ("t.<token>"). */
 async function socket(req, env, url, ip) {

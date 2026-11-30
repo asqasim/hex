@@ -17,10 +17,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "LOBBY", "class_name": "Lobby" },
-      { "name": "ROOM", "class_name": "Room" }
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "ACCOUNT", "class_name": "Account" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Lobby", "Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Account"] }
+  ],
 
   // Accounts, game history, leaderboard, reports, analytics.
   // After `npm run db:create`, paste the printed database_id here.
@@ -28,7 +32,7 @@
     {
       "binding": "DB",
       "database_name": "hex",
-      "database_id": "5636ff1b-c514-47d3-a1a8-b8bccc36097e",
+      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
       "migrations_dir": "migrations"
     }
   ],
@@ -49,6 +53,7 @@
   "vars": {
     "GOOGLE_CLIENT_ID": "",
     "TURNSTILE_SITE_KEY": "",
+    "ADMIN_IDS": "",
     "ADMIN_EMAILS": "",
     "ANALYTICS": "1"
   },

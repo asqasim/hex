@@ -25,7 +25,7 @@ function joinCode() {
 }
 
 /* ---- the room ---- */
-const seatCard = (s, color) => `<div class="slot"><span class="pav2">${s ? avSvg(s.av) : '?'}</span><b>${s ? esc(s.name) : 'Waiting…'}</b><span class="mu">${dt(color == 'Red' ? '--r' : '--b')}${color}${s && s.kind == 'google' ? ' · ' + s.rating : ''}</span><span class="rdy">${s ? (s.online ? (s.ready ? 'Ready' : 'Not ready') : 'Disconnected') : ''}</span></div>`;
+const seatCard = (s, color) => `<div class="slot"><span class="pav2">${s ? avSvg(s.av) : '?'}</span><b>${s ? esc(s.name) : 'Waiting…'}</b><span class="mu">${dt(color == 'Red' ? '--r' : '--b')}${color}${s && s.kind != 'guest' ? ' · ' + s.rating : ''}</span><span class="rdy">${s ? (s.online ? (s.ready ? 'Ready' : 'Not ready') : 'Disconnected') : ''}</span></div>`;
 function setRoom(k, v) {
   const r = RS.room, s = { ...r.s }; let pub = r.public, rk = r.rk;
   if (k == 'pub') pub = v; else if (k == 'rk') rk = v; else s[k] = v;
@@ -34,7 +34,7 @@ function setRoom(k, v) {
 function paintRoom() {
   if (!RS) return;
   const { room: r, you } = RS, host = you.seat === 0, me = r.seats[you.seat], typing = document.activeElement && document.activeElement.id == 'msg';
-  const bothGoogle = r.seats[1] && r.seats.every(s => s.kind == 'google');
+  const bothGoogle = r.seats[1] && r.seats.every(s => s.kind != 'guest');
   const settings = host ? `${fr('Board', stp('setRoom', r.s, 'n', SIZES, v => v + ' × ' + v))}${fr('Turn timer', stp('setRoom', r.s, 'tm', TIMES, tf))}${fr('Visibility', seg('setRoom', { pub: r.public }, 'pub', [[0, 'Private'], [1, 'Public']]))}${bothGoogle ? fr('Mode', seg('setRoom', { rk: r.rk }, 'rk', [[0, 'Casual'], [1, 'Ranked']])) : '<span class="mu">Ranked games need two signed-in players.</span>'}<label><input type="checkbox" ${r.s.swp ? 'checked' : ''} onchange="setRoom('swp',+this.checked)"> Swap rule</label>`
     : `<p>${r.s.n} × ${r.s.n} · ${tmTxt(r.s.tm)} · swap ${r.s.swp ? 'on' : 'off'} · ${r.rk ? 'ranked' : 'casual'} · ${r.public ? 'public' : 'private'}</p>`;
   const action = host ? `<button class="p big" onclick="Net.send({t:'start'})" ${r.seats[1] && r.seats[1].ready ? '' : 'disabled'}>Start game</button>` : me ? `<button class="p big" onclick="Net.send({t:'ready',v:${!me.ready}})">${me.ready ? 'Not ready' : "I'm ready"}</button>` : '';

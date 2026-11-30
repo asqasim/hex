@@ -139,7 +139,7 @@ export class Room {
     const { r } = this;
     if (a.seat !== 0 || r.phase === 'play' || !this.rate(ws, 'set', 1, 1, 3)) return;
     r.s = normSettings(m.s); r.public = m.public ? 1 : 0;
-    r.rk = m.rk && r.seats[1] && r.seats.every(s => s.kind === 'google') ? 1 : 0;
+    r.rk = m.rk && r.seats[1] && r.seats.every(s => s.kind !== 'guest') ? 1 : 0;
     if (r.seats[1] && !r.auto) r.seats[1].ready = false;    // guest must agree to the new settings
     await this.commit();
   }
@@ -212,7 +212,7 @@ export class Room {
   async record(w) {
     const { r } = this, g = r.g, red = r.seats[this.seatOf(1)], blue = r.seats[this.seatOf(2)], now = Date.now();
     let ranked = 0, dr = 0;
-    if (r.rk && g.mv.length >= 8 && red.kind === 'google' && blue.kind === 'google') {
+    if (r.rk && g.mv.length >= 8 && red.kind !== 'guest' && blue.kind !== 'guest') {
       const c = await q(this.env, 'SELECT COUNT(*) c FROM games WHERE ranked=1 AND ts>? AND ((red=? AND blue=?) OR (red=? AND blue=?))', now - 864e5, red.uid, blue.uid, blue.uid, red.uid).first();
       if (c.c < 6) { ranked = 1; const E = 1 / (1 + 10 ** ((blue.rating - red.rating) / 400)); dr = Math.round(32 * ((w === 1 ? 1 : 0) - E)); }
     }

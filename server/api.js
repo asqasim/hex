@@ -1,16 +1,17 @@
 /* REST API: sessions, profiles, leaderboard, rooms, reports, analytics and the admin tools. */
-import { json, fail, rnd, sha, cleanName, cleanText, COUNTRIES, ISO, normSettings } from './util.js';
+import { json, fail, rnd, sha, cleanName, cleanText, cleanEmail, COUNTRIES, ISO, normSettings } from './util.js';
 import { issue, authed, verifyGoogle, turnstile } from './auth.js';
 
 const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
 const limited = async (env, name, key) => { try { return env[name] ? !(await env[name].limit({ key })).success : false; } catch { return false; } };
 const lobby = (env, path, body) => env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby' + path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined);
-const isAdmin = (env, u) => u.kind === 'google' && !!u.email && String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).includes(u.email.toLowerCase());
+/* Admins are listed by player ID (ADMIN_IDS). Email addresses are not verified, so only a verified Google email counts. */
+const isAdmin = (env, u) => String(env.ADMIN_IDS || '').split(',').map(s => s.trim()).includes(u.id) || (u.kind === 'google' && !!u.email && String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).includes(u.email.toLowerCase()));
 export const peer = u => ({ uid: u.id, name: u.name, av: u.avatar, rating: u.rating, kind: u.kind });
 const view = (env, u, self) => ({
   id: u.id, name: u.name, avatar: u.avatar, country: u.hide_country && !self ? '' : u.country, hideCountry: !!u.hide_country, bio: u.bio,
   kind: u.kind, rating: u.rating, games: u.games, wins: u.wins, streak: u.streak, best: u.best_streak, created: u.created,
-  ...(self ? { admin: isAdmin(env, u) } : {}),
+  ...(self ? { admin: isAdmin(env, u), email: u.email || '' } : {}),
 });
 const body = async req => { try { return await req.json(); } catch { return {}; } };
 const day = t => new Date(t).toISOString().slice(0, 10);
@@ -21,6 +22,9 @@ export async function api(req, env, url, ip, cf) {
   if (await limited(env, 'RL_API', ip)) return fail(429, 'rate', 'Too many requests. Please slow down.');
   if (p === '/api/guest' && m === 'POST') return guest(req, env, ip, cf);
   if (p === '/api/login/google' && m === 'POST') return google(req, env, ip, cf);
+  if (p === '/api/register' && m === 'POST') return register(req, env, ip, cf);
+  if (p === '/api/login/email' && m === 'POST') return loginEmail(req, env, ip);
+  if (p === '/api/reset' && m === 'POST') return resetPassword(req, env, ip);
   if (p === '/api/leaderboard' && m === 'GET') return leaderboard(env, url);
   if (p === '/api/online' && m === 'GET') return online(env);
 
@@ -81,6 +85,59 @@ async function google(req, env, ip, cf) {
   return json({ token: await issue(env, u.id, 'google'), user: view(env, u, true) });
 }
 
+/* ---- email accounts. The browser sends a stretched key (never the password); see account.js ---- */
+const acct = (env, email, path, b) => env.ACCOUNT.get(env.ACCOUNT.idFromName('acct:' + email)).fetch('https://acct' + path, { method: 'POST', body: JSON.stringify(b || {}) });
+const validKey = k => /^[A-Za-z0-9_-]{43}$/.test(String(k));
+const mergeGuest = (env, cur, uid) => env.DB.batch([q(env, 'UPDATE games SET red=? WHERE red=?', uid, cur.id), q(env, 'UPDATE games SET blue=? WHERE blue=?', uid, cur.id), q(env, 'DELETE FROM users WHERE id=?', cur.id)]);
+const session = async (env, u) => u.banned_until > Date.now() ? fail(403, 'banned', 'This account is suspended.') : json({ token: await issue(env, u.id, u.kind), user: view(env, u, true) });
+
+/* Creates an account. A guest session is upgraded in place, so its games and name carry over. */
+async function register(req, env, ip, cf) {
+  if (await limited(env, 'RL_AUTH', ip)) return fail(429, 'rate', 'Too many attempts. Try again in a minute.');
+  const b = await body(req), email = cleanEmail(b.email);
+  if (!email || !validKey(b.key)) return fail(400, 'input', 'Enter a valid email address and password.');
+  if (!await turnstile(env, b.ts, ip)) return fail(403, 'captcha', 'Please retry the human check.');
+  const cur = await authed(req, env), upgrade = cur && cur.kind === 'guest', uid = upgrade ? cur.id : 'u_' + rnd(12);
+  const r = await acct(env, email, '/register', { uid, key: b.key });
+  if (r.status === 409) return fail(409, 'exists', 'That email already has an account. Try signing in.');
+  const { rec } = await r.json(), now = Date.now();
+  const name = cleanName(b.name) || (upgrade && !/^Guest\d+$/.test(cur.name) ? cur.name : null) || cleanName(email.split('@')[0]) || 'Player' + (1000 + Math.floor(Math.random() * 9000));
+  try {
+    if (upgrade) await q(env, 'UPDATE users SET kind=?,email=?,name=?,seen=? WHERE id=?', 'email', email, name, now, uid).run();
+    else await q(env, 'INSERT INTO users(id,kind,email,name,country,avatar,created,seen) VALUES(?,?,?,?,?,?,?,?)', uid, 'email', email, name, ISO[cf.country] || '', 'a' + Math.floor(Math.random() * 8), now, now).run();
+  } catch { await acct(env, email, '/delete'); return fail(500, 'server', 'Could not create the account. Please try again.'); }
+  const res = await session(env, await q(env, 'SELECT * FROM users WHERE id=?', uid).first());
+  return res.ok ? json({ ...(await res.json()), recovery: rec }) : res;
+}
+
+async function loginEmail(req, env, ip) {
+  if (await limited(env, 'RL_AUTH', ip)) return fail(429, 'rate', 'Too many attempts. Try again in a minute.');
+  const b = await body(req), email = cleanEmail(b.email);
+  if (!email || !validKey(b.key)) return fail(400, 'input', 'Enter a valid email address and password.');
+  const r = await acct(env, email, '/login', { key: b.key });
+  if (r.status === 429) return fail(429, 'locked', 'Too many wrong attempts. Try again in 15 minutes.');
+  if (!r.ok) return fail(401, 'bad', 'Wrong email or password.');
+  const u = await q(env, 'SELECT * FROM users WHERE id=?', (await r.json()).uid).first();
+  if (!u) return fail(401, 'bad', 'Wrong email or password.');
+  const cur = await authed(req, env);
+  if (cur && cur.kind === 'guest' && cur.id !== u.id) await mergeGuest(env, cur, u.id);
+  return session(env, u);
+}
+
+/* Forgot password: the recovery code shown at sign-up sets a new password and issues a new code. */
+async function resetPassword(req, env, ip) {
+  if (await limited(env, 'RL_AUTH', ip)) return fail(429, 'rate', 'Too many attempts. Try again in a minute.');
+  const b = await body(req), email = cleanEmail(b.email);
+  if (!email || !validKey(b.key) || !b.code) return fail(400, 'input', 'Enter your email, recovery code and a new password.');
+  const r = await acct(env, email, '/reset', { code: b.code, key: b.key });
+  if (r.status === 429) return fail(429, 'locked', 'Too many wrong attempts. Try again in 15 minutes.');
+  if (!r.ok) return fail(401, 'bad', 'That email and recovery code do not match.');
+  const { uid, rec } = await r.json(), u = await q(env, 'SELECT * FROM users WHERE id=?', uid).first();
+  if (!u) return fail(401, 'bad', 'That email and recovery code do not match.');
+  const res = await session(env, u);
+  return res.ok ? json({ ...(await res.json()), recovery: rec }) : res;
+}
+
 async function patchMe(req, env, u) {
   const b = await body(req), set = [], val = [];
   if ('name' in b) { const n = cleanName(b.name); if (!n) return fail(400, 'name', 'Names are 3 to 20 letters or numbers, with no bad words.'); set.push('name=?'); val.push(n); }
@@ -93,6 +150,7 @@ async function patchMe(req, env, u) {
 }
 
 async function deleteMe(env, u) {
+  if (u.kind === 'email' && u.email) { try { await acct(env, u.email, '/delete'); } catch { } }
   await env.DB.batch([q(env, "UPDATE games SET red='deleted' WHERE red=?", u.id), q(env, "UPDATE games SET blue='deleted' WHERE blue=?", u.id), q(env, "UPDATE visits SET uid=NULL,ip=NULL WHERE uid=?", u.id), q(env, 'DELETE FROM users WHERE id=?', u.id)]);
   return json({ ok: true });
 }
@@ -105,7 +163,7 @@ async function leaderboard(env, url) {
   if (hit && hit.t > Date.now()) return json({ rows: hit.rows });
   let rows;
   if (scope === 'global') {
-    rows = (await q(env, `SELECT id,name,avatar,country,hide_country,rating,games,wins FROM users WHERE kind='google' AND games>=3 ${c ? 'AND country=?' : ''} ORDER BY rating DESC LIMIT 50`, ...(c ? [c] : [])).all()).results;
+    rows = (await q(env, `SELECT id,name,avatar,country,hide_country,rating,games,wins FROM users WHERE kind!='guest' AND games>=3 ${c ? 'AND country=?' : ''} ORDER BY rating DESC LIMIT 50`, ...(c ? [c] : [])).all()).results;
   } else {
     rows = (await q(env, `SELECT u.id,u.name,u.avatar,u.country,u.hide_country,u.rating,u.games,w.wins FROM (SELECT CASE winner WHEN 1 THEN red ELSE blue END AS uid, COUNT(*) AS wins FROM games WHERE ts>? AND ranked=1 GROUP BY 1 ORDER BY wins DESC LIMIT 50) w JOIN users u ON u.id=w.uid ${c ? 'WHERE u.country=?' : ''} ORDER BY w.wins DESC`, Date.now() - 7 * 864e5, ...(c ? [c] : [])).all()).results;
   }
@@ -122,7 +180,7 @@ async function online(env) {
 
 async function createRoom(req, env, u) {
   if (await limited(env, 'RL_ROOM', u.id)) return fail(429, 'rate', 'You are creating rooms too fast.');
-  const b = await body(req), s = normSettings(b.s), rk = b.rk && u.kind === 'google' ? 1 : 0, pub = b.public ? 1 : 0;
+  const b = await body(req), s = normSettings(b.s), rk = b.rk && u.kind !== 'guest' ? 1 : 0, pub = b.public ? 1 : 0;
   const r = await lobby(env, '/create', { host: peer(u), public: pub, rk, s });
   const d = await r.json();
   if (!r.ok) return fail(r.status, d.error || 'busy', d.message || 'Servers are busy right now.');

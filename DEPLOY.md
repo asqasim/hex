@@ -42,10 +42,32 @@ npx wrangler secret put SESSION_SECRET
 Paste the generated text when asked. Open your address: the game loads, the home screen shows
 "N players online", and Multiplayer works with guest accounts.
 
-## 4. Turn on Google sign-in
+## 4. Accounts: email sign-in (works out of the box)
 
-Google sign-in lets players keep their rating and appear on the leaderboard. It is free and needs no payment
-method. Google's console changes its layout from time to time; these steps follow the current "Google Auth
+Players start as guests and can **create an account with an email and password** from Settings > Account or
+their profile. Guests keep their games when they sign up. Nothing extra to configure.
+
+How it works, and its limits:
+- The password is stretched in the browser and only the result is sent, so the server never sees the password.
+  (This is also what makes it fit the free plan's 10 ms of CPU per request.)
+- On sign-up the player gets a one-time **recovery code** and is told to save it. It is the only way back in
+  after a forgotten password, because the game cannot send email.
+- Five wrong passwords lock that email for 15 minutes.
+- Emails are **not verified**, so an email address alone proves nothing. That is why admin rights are given by
+  player ID, not by email.
+- Not built yet: changing your password while signed in, and email verification or reset emails (these need a
+  domain to send from).
+
+**Make yourself admin:** create your own account in the game, open **Settings > Account**, copy your *player ID*
+(it looks like `u_ABC123DEF456`), put it in `ADMIN_IDS` in `wrangler.jsonc` (several IDs separated by commas),
+and run `npm run deploy`. **Settings > Data** then shows **Admin dashboard**.
+
+**If you deployed an earlier version:** run `npm run db:migrate` before `npm run deploy` (a new migration adds
+the email index), and run `npm install` if you have not since the last update.
+
+## Optional: Google sign-in (switched off for now)
+
+The game already has email accounts, so this is not needed. If you want it later: Google's console changes its layout from time to time; these steps follow the current "Google Auth
 Platform" layout.
 
 **What you are creating:** a *Client ID*, a public text that tells Google which website is asking people to

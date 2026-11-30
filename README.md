@@ -24,10 +24,10 @@ js/
   core/               utils (DOM, storage, toast), state, audio
   game/               rules, ai, board (SVG), game (turn flow, timer, session score)
   ui/                 icons, controls (shared HTML builders), nav (screens, top bar), chat
-  screens/            home, setup, multiplayer, profile, stats, settings, social
+  screens/            home, setup, multiplayer, account, profile, stats, settings, social
   main.js             boot
   net/                api (session, profile), socket (reconnecting WebSocket), online (lobby + room state)
-server/               Cloudflare Worker: worker (routing), api, auth, lobby (Durable Object), room (Durable Object), util
+server/               Cloudflare Worker: worker (routing), api, auth, account, lobby, room (Durable Objects), util
 migrations/           D1 database schema
 wrangler.jsonc        Cloudflare configuration
 _headers              security headers for the static files
@@ -43,7 +43,7 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
 
 - Playable offline: board sizes 7 to 19, swap rule, turn timer, four AI levels, undo, replay,
   head-to-head session score with side swapping.
-- Online (needs the backend): guest and Google accounts, profiles, quick play, private and public rooms,
+- Online (needs the backend): guest and email accounts (Google sign-in is built but switched off), profiles, quick play, private and public rooms,
   invite links, in-room chat with replies, server-checked games with timers and reconnects, rematches
   with side swapping, ranked ratings, leaderboard, reports and an admin dashboard.
 - Not built yet: friends list, PWA install.

@@ -10,6 +10,9 @@ export const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => 
 export const roomCode = () => `HEX-${rnd(4)}-${rnd(4)}`;
 export const CODE_RE = /^HEX-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 
+export const digest = async s => b64u(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+export const safeEq = (a, b) => { const x = enc.encode(a), y = enc.encode(b); if (x.length !== y.length) return false; let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0; };
+export const cleanEmail = s => { s = String(s ?? '').trim().toLowerCase(); return s.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? s : null; };
 export const sha = async s => b64u(await crypto.subtle.digest('SHA-256', enc.encode(s))).slice(0, 22);
 const hkey = (secret, use) => crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [use]);
 export const sign = async (secret, data) => b64u(await crypto.subtle.sign('HMAC', await hkey(secret, 'sign'), enc.encode(data)));
