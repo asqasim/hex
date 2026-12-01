@@ -32,7 +32,7 @@
     {
       "binding": "DB",
       "database_name": "hex",
-      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
+      "database_id": "5636ff1b-c514-47d3-a1a8-b8bccc36097e",
       "migrations_dir": "migrations"
     }
   ],
