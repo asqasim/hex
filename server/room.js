@@ -1,7 +1,8 @@
 /* Room Durable Object: one per game room. It is the referee: it validates every move with the shared rules,
    runs the turn timer, keeps the head-to-head score, relays chat (with spam control) and records results. */
 import R from '../js/game/rules.js';
-import { rnd, normSettings, cleanChat, reject, bye, ms } from './util.js';
+import { rnd, normSettings, cleanChat, reject, bye, ms, json } from './util.js';
+import { VSock, pollTtl } from './vsock.js';
 const { dist, winPath, rpl } = R;
 
 const MAX_SPEC = 10, GRACE = 60e3, IDLE = 10 * 60e3, JOIN_WAIT = 30e3, MUTES = [5, 15, 60];
@@ -10,7 +11,7 @@ const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
 export class Room {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.r = null;
-    this.buckets = new WeakMap(); this.strikes = {}; this.lastMsg = {}; this.gone = new WeakSet();
+    this.buckets = new WeakMap(); this.strikes = {}; this.lastMsg = {}; this.gone = new WeakSet(); this.v = new Map();   // v: players connected over HTTP polling instead of a WebSocket
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => { this.r = (await ctx.storage.get('r')) || null; });
   }
@@ -22,7 +23,7 @@ export class Room {
   color(seat) { return 1 + ((seat + this.r.flip) & 1); }          // seat 0 is red until sides are swapped
   seatOf(color) { return ((color - 1) + this.r.flip) & 1; }
   /* Open connections only: a socket that is closing must not count as "still online". */
-  socks() { return this.ctx.getWebSockets().filter(w => !this.gone.has(w) && w.readyState <= 1); }
+  socks() { return [...this.ctx.getWebSockets(), ...this.v.values()].filter(w => !this.gone.has(w) && w.readyState <= 1); }
   online(uid, except) { return this.socks().some(w => w !== except && w.deserializeAttachment()?.uid === uid); }
   board() { return rpl(this.r.g.mv, this.r.g.mv.length, this.r.s.n); }
   swapOpen() { const { r } = this; return !!r.s.swp && r.phase === 'play' && r.g.mv.length === 1 && !r.g.over; }
@@ -61,6 +62,7 @@ export class Room {
     const { r } = this, t = [...Object.values(r.dc)];
     if (r.phase === 'play' && r.g.deadline) t.push(r.g.deadline);
     if (r.idleAt) t.push(r.idleAt);
+    for (const vs of this.v.values()) t.push(vs.last + pollTtl(this.env));
     if (t.length) await this.ctx.storage.setAlarm(Math.min(...t) + 50); else await this.ctx.storage.deleteAlarm();
   }
 
@@ -83,22 +85,54 @@ export class Room {
       await this.save(); await this.schedule(); this.notify();
       return new Response('ok');
     }
+    if (u.pathname === '/poll') return this.poll(req);
     if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
-    const r = this.r; if (!r) return reject(4404, 'That room does not exist or has closed');
     const p = JSON.parse(decodeURIComponent(req.headers.get('x-peer')));
-    if (r.kicked.includes(p.uid)) return reject(4403, 'You were removed from this room');
-    let seat = r.seats.findIndex(s => s && s.uid === p.uid);
-    if (seat < 0 && r.phase === 'lobby' && !r.seats[1] && p.uid !== r.host) { seat = 1; r.seats[1] = { ...p, ready: !!r.auto }; }
-    if (seat < 0 && this.socks().filter(w => w.deserializeAttachment().seat < 0).length >= MAX_SPEC) return reject(4409, 'Room is full');
-    if (seat >= 0) { delete r.dc[p.uid]; r.seats[seat] = { ...r.seats[seat], name: p.name, av: p.av, rating: p.rating }; }
+    const adm = this.admit(p); if (adm.reject) return reject(adm.reject[0], adm.reject[1]);
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ uid: p.uid, name: p.name, seat });
-    r.idleAt = 0;
-    this.send(server, { t: 'history', msgs: r.chat.filter(m => !m.spec || seat < 0) });
+    server.serializeAttachment({ uid: p.uid, name: p.name, seat: adm.seat });
+    await this.joined(server, adm.seat);
+    return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'hex' } });
+  }
+
+  /* Decides whether this player may enter and where they sit. A second player takes the free seat; anyone else watches. */
+  admit(p) {
+    const r = this.r; if (!r) return { reject: [4404, 'That room does not exist or has closed'] };
+    if (r.kicked.includes(p.uid)) return { reject: [4403, 'You were removed from this room'] };
+    let seat = r.seats.findIndex(s => s && s.uid === p.uid);
+    if (seat < 0 && r.phase === 'lobby' && !r.seats[1] && p.uid !== r.host) { seat = 1; r.seats[1] = { ...p, ready: !!r.auto }; }
+    if (seat < 0 && this.socks().filter(w => w.deserializeAttachment().seat < 0).length >= MAX_SPEC) return { reject: [4409, 'Room is full'] };
+    if (seat >= 0) { delete r.dc[p.uid]; r.seats[seat] = { ...r.seats[seat], name: p.name, av: p.av, rating: p.rating }; }
+    return { seat };
+  }
+  /* Runs once a connection (of either kind) is attached: chat history, automatic start of a quick match, state to everyone. */
+  async joined(ws, seat) {
+    const r = this.r; r.idleAt = 0;
+    this.send(ws, { t: 'history', msgs: r.chat.filter(m => !m.spec || seat < 0) });
     if (r.auto && r.phase === 'lobby' && r.seats[0] && r.seats[1] && this.online(r.seats[0].uid) && this.online(r.seats[1].uid)) this.start();
     await this.commit(r.phase === 'play' && r.g.mv.length === 0 ? { started: 1 } : {});
-    return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'hex' } });
+  }
+
+  /* ---- HTTP polling fallback: one request sends messages and/or waits for news ---- */
+  async poll(req) {
+    const p = JSON.parse(decodeURIComponent(req.headers.get('x-peer'))), b = await req.json().catch(() => ({}));
+    let vs = b.sid ? this.v.get(String(b.sid)) : null;
+    if (b.sid && (!vs || vs.att.uid !== p.uid)) return json({ reset: 1, msgs: [] });       // we forgot this connection: start over
+    if (!vs) {
+      const adm = this.admit(p); if (adm.reject) return json({ msgs: [], closed: { code: adm.reject[0], reason: adm.reject[1] } });
+      vs = new VSock({ uid: p.uid, name: p.name, seat: adm.seat }); this.v.set(vs.sid, vs);
+      await this.joined(vs, adm.seat);
+    }
+    if (b.close) { this.v.delete(vs.sid); await this.webSocketClose(vs); return json({ ok: 1, msgs: [] }); }
+    if (Array.isArray(b.msgs)) for (const m of b.msgs.slice(0, 10)) await this.webSocketMessage(vs, JSON.stringify(m));
+    const out = await vs.take(+b.ack || 0, Math.max(0, Math.min(+b.wait || 0, 20)));
+    if (out.closed) { this.v.delete(vs.sid); await this.webSocketClose(vs); }
+    return json(out);
+  }
+  async sweepV() {
+    const now = Date.now(), ttl = pollTtl(this.env);
+    for (const vs of [...this.v.values()]) if (now - vs.last > ttl) { this.v.delete(vs.sid); vs.readyState = 3; await this.webSocketClose(vs); }
   }
 
   async webSocketMessage(ws, raw) {
@@ -238,6 +272,7 @@ export class Room {
   /* ---- timers ---- */
   async alarm() {
     const { r } = this; if (!r) return;
+    await this.sweepV();
     const now = Date.now();
     for (const [uid, d] of Object.entries(r.dc)) {
       if (d > now) continue; delete r.dc[uid];

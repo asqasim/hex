@@ -4,6 +4,7 @@
    The lobby is only a directory. A room's own object is the source of truth: a listing here can be stale for a
    moment, so joining always goes to the room itself and createRoom (api.js) revives a room whose listing outlived it. */
 import { json, roomCode, reject, bye, ms } from './util.js';
+import { VSock, pollTtl } from './vsock.js';
 
 const MAX_ROOMS = 60, MAX_SOCKETS = 300, PER_IP = 40, DAILY_GAMES = 3000, STALE = 2 * 36e5, QUEUE_MS = 120e3;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -12,13 +13,14 @@ const QUICK = { n: 11, tm: 30, swp: 1 };      // quick play always uses these se
 export class Lobby {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.rooms = {}; this.day = { d: today(), n: 0 };
+    this.v = new Map();   // players connected over HTTP polling instead of a WebSocket
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
       this.rooms = (await ctx.storage.get('rooms')) || {};
       this.day = (await ctx.storage.get('day')) || this.day;
     });
   }
-  socks() { return this.ctx.getWebSockets(); }
+  socks() { return [...this.ctx.getWebSockets(), ...this.v.values()].filter(w => w.readyState <= 1); }
   att(w) { try { return w.deserializeAttachment() || {}; } catch { return {}; } }
   users() { return new Set(this.socks().map(w => this.att(w).uid).filter(Boolean)); }
   count() { if (this.day.d !== today()) this.day = { d: today(), n: 0 }; return this.day.n; }
@@ -32,6 +34,7 @@ export class Lobby {
     if (u.pathname === '/count') return json({ online: this.users().size });
     if (u.pathname === '/create') return this.create(await req.json());
     if (u.pathname === '/update') return this.update(await req.json());
+    if (u.pathname === '/poll') return this.poll(req);
     if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
     const p = JSON.parse(decodeURIComponent(req.headers.get('x-peer'))), ip = req.headers.get('x-ip');
     const all = this.socks();
@@ -40,9 +43,30 @@ export class Lobby {
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ ...p, ip, q: null });
+    this.tell(server, this.view());
     await this.dirty();
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'hex' } });
   }
+
+  /* HTTP polling fallback for players whose network blocks WebSockets (see vsock.js). */
+  async poll(req) {
+    const p = JSON.parse(decodeURIComponent(req.headers.get('x-peer'))), ip = req.headers.get('x-ip'), b = await req.json().catch(() => ({}));
+    let vs = b.sid ? this.v.get(String(b.sid)) : null;
+    if (b.sid && (!vs || vs.att.uid !== p.uid)) return json({ reset: 1, msgs: [] });
+    if (!vs) {
+      const all = this.socks();
+      if (all.length >= MAX_SOCKETS) return json({ msgs: [], closed: { code: 4503, reason: 'Servers are busy' } });
+      if (all.filter(w => this.att(w).ip === ip).length >= PER_IP) return json({ msgs: [], closed: { code: 4429, reason: 'Too many connections' } });
+      vs = new VSock({ ...p, ip, q: null }); this.v.set(vs.sid, vs);
+      this.tell(vs, this.view()); await this.dirty();
+    }
+    if (b.close) { this.v.delete(vs.sid); vs.readyState = 3; await this.dirty(); return json({ ok: 1, msgs: [] }); }
+    if (Array.isArray(b.msgs)) for (const m of b.msgs.slice(0, 10)) this.webSocketMessage(vs, JSON.stringify(m));
+    const out = await vs.take(+b.ack || 0, Math.max(0, Math.min(+b.wait || 0, 20)));
+    if (out.closed) { this.v.delete(vs.sid); await this.dirty(); }
+    return json(out);
+  }
+  sweepV() { const now = Date.now(), ttl = pollTtl(this.env); for (const vs of [...this.v.values()]) if (now - vs.last > ttl) { this.v.delete(vs.sid); vs.readyState = 3; } }
 
   /* A player asked for a new room. One open room per host; capacity limits protect the free plan. */
   async create(b) {
@@ -107,6 +131,7 @@ export class Lobby {
   /* Runs while something is changing: refresh listings, expire searches, match waiting players, drop stale rooms. */
   async alarm() {
     const now = Date.now(), limit = ms(this.env.QUEUE_MS, QUEUE_MS);
+    this.sweepV();
     for (const c of Object.keys(this.rooms)) if (now - this.rooms[c].ts > STALE) delete this.rooms[c];
     const waiting = this.socks().map(w => ({ w, a: this.att(w) })).filter(x => x.a.q);
     for (const x of waiting) if (now - x.a.q.ts > limit) { x.a.q = null; x.w.serializeAttachment(x.a); this.tell(x.w, { t: 'queued', off: 1, why: 'timeout' }); }
@@ -121,6 +146,7 @@ export class Lobby {
     await this.persist(); this.broadcast();
     const searching = this.socks().some(w => this.att(w).q);
     if (searching) await this.ctx.storage.setAlarm(Date.now() + 2000);
+    else if (this.v.size) await this.ctx.storage.setAlarm(Date.now() + 15e3);     // keep checking that polling players are still there
     else if (this.socks().length || Object.keys(this.rooms).length) await this.ctx.storage.setAlarm(Date.now() + 10 * 60e3);
   }
 }

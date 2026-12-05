@@ -26,11 +26,15 @@ async function diagnose() {
   } catch (e) { put(false, 'Game server: cannot be reached (' + e.message + ')'); }
   const ws = await wsProbe('/ws/ping');
   put(ws.ok, 'Live connection (WebSocket): ' + (ws.ok ? 'working (' + ws.ms + ' ms)' : ws.msg));
+  let http = false;
+  try { const t0 = Date.now(), r = await fetch('/rt/ping', { method: 'POST', cache: 'no-store' }); http = r.ok; if (http) put(true, 'Compatibility connection (HTTPS): working (' + (Date.now() - t0) + ' ms)'); else put(false, 'Compatibility connection (HTTPS): status ' + r.status); }
+  catch (e) { put(false, 'Compatibility connection (HTTPS): ' + e.message); }
   put(API.ok, 'Your session: ' + (API.ok ? 'signed in as ' + API.user.name : 'not signed in (' + (API.err || 'unknown reason') + ')'));
   put(Net.live, 'Lobby connection: ' + (Net.live ? 'live' : Net.lobby ? 'still connecting' : 'not connected'));
   put(navigator.onLine, 'Browser says you are ' + (navigator.onLine ? 'online' : 'offline'));
   let tip = 'Everything looks fine.';
   if (!health || !health.ok) tip = 'The game server itself has a problem. Please try again in a few minutes.';
+  else if (!ws.ok && http) tip = 'Your network blocks live (WebSocket) connections, so the game uses its compatibility mode instead. Everything works, with slightly slower updates.';
   else if (!ws.ok) tip = 'Your network or browser is blocking live connections. Try another network (mobile data or a different Wi-Fi), turn off any VPN, proxy or ad blocker for this site, or try another browser.';
   else if (!API.ok) tip = 'The server is fine but your session did not start. Press "Try again".';
   else if (!Net.live) tip = 'Press "Reconnect" below. If it keeps failing, copy this report and send it to the developer.';
@@ -42,7 +46,7 @@ function paintDiag(rows) {
   showDiag();
 }
 function showDiag() { const d = $('#diag'); if (d && DIAG) d.innerHTML = DIAG + `<div class="row" style="margin-top:.5rem"><button onclick="try{navigator.clipboard.writeText(DIAGT);toast('Report copied')}catch{toast('Could not copy')}">Copy report</button></div>`; }
-const netFoot = () => `<div class="card" style="max-width:480px;margin-top:1.2rem"><p class="mu" style="margin:0">${Net.live ? '● Connected to the lobby' : Net.lobby ? '● Connecting to the lobby…' : '● Lobby not connected'}</p><div class="row" style="margin-top:.6rem"><button onclick="diagnose()">Test connection</button>${Net.lobby ? '' : '<button class="p" onclick="Net.connectLobby();Net.refresh(true)">Reconnect</button>'}</div><div id="diag" class="mu" style="margin-top:.6rem"></div></div>`;
+const netFoot = () => `<div class="card" style="max-width:480px;margin-top:1.2rem"><p class="mu" style="margin:0">${Net.live ? '● Connected to the lobby' + (Sock.wsOk === false ? ' (compatibility mode)' : '') : Net.lobby ? '● Connecting to the lobby…' : '● Lobby not connected'}</p><div class="row" style="margin-top:.6rem"><button onclick="diagnose()">Test connection</button>${Net.lobby ? '' : '<button class="p" onclick="Net.connectLobby();Net.refresh(true)">Reconnect</button>'}</div><div id="diag" class="mu" style="margin-top:.6rem"></div></div>`;
 
 function onl() {
   const el = $('#s-online'); clearInterval(Net.qt);

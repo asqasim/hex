@@ -84,7 +84,7 @@ const Net = {
   join(code) {
     this.leave(true);
     this.joining = code; this.refresh(true);
-    this.jt = setTimeout(() => { if (this.joining === code) { this.leave(true); this.ended('The server did not answer in time. Please try again.'); } }, 15000);
+    this.jt = setTimeout(() => { if (this.joining === code) { this.leave(true); this.ended('The server did not answer in time. Please try again.'); } }, 25000);
     const s = this.room = new Sock('/ws/room/' + code, {
       msg: m => { if (this.room === s) this.roomMsg(m); },
       close: (c, why) => {

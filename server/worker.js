@@ -1,7 +1,7 @@
 /* Entry point. Static files are served by Cloudflare directly; this Worker only handles /api and /ws. */
 import { api, purge, peer } from './api.js';
-import { verify } from './auth.js';
-import { fail, CODE_RE, sha, reject, limited } from './util.js';
+import { verify, authed } from './auth.js';
+import { fail, json, CODE_RE, sha, reject, limited } from './util.js';
 export { Lobby } from './lobby.js';
 export { Room } from './room.js';
 export { Account } from './account.js';
@@ -40,12 +40,30 @@ async function socket(req, env, url, ip) {
   return stub.fetch(new Request(req, { headers: h }));
 }
 
+/* The same game connections over plain HTTPS, for networks that block WebSockets. The browser polls /rt/lobby or
+   /rt/room/<code>; every answer is JSON with status 200 (a refusal is a `closed` field, like a WebSocket close code). */
+async function rt(req, env, url, ip) {
+  if (req.method !== 'POST') return fail(405, 'method', 'POST only.');
+  if (url.pathname === '/rt/ping') return json({ ok: 1, t: Date.now() });
+  const m = url.pathname.match(/^\/rt\/room\/(.+)$/), done = (code, reason) => json({ msgs: [], closed: { code, reason } });
+  if (!m && url.pathname !== '/rt/lobby') return done(4404, 'Not found');
+  if (m && !CODE_RE.test(m[1])) return done(4404, 'Bad room code');
+  if (await limited(env, 'RL_API', 'rt' + ip)) return done(4429, 'Too many requests');
+  const u = await authed(req, env);
+  if (!u) return done(4401, 'Please sign in again');
+  if (u.banned_until > Date.now()) return done(4403, 'This account is suspended');
+  const h = new Headers({ 'content-type': 'application/json', 'x-peer': encodeURIComponent(JSON.stringify(peer(u))), 'x-ip': await sha(ip + env.SESSION_SECRET) });
+  const stub = m ? env.ROOM.get(env.ROOM.idFromName(m[1])) : env.LOBBY.get(env.LOBBY.idFromName('main'));
+  return stub.fetch('https://do/poll', { method: 'POST', headers: h, body: await req.text() });
+}
+
 export default {
   async fetch(req, env) {
     if (!env.SESSION_SECRET) return new Response('SESSION_SECRET is not set. See DEPLOY.md.', { status: 500 });
     const url = new URL(req.url), ip = req.headers.get('cf-connecting-ip') || '0.0.0.0';
     try {
       if (url.pathname.startsWith('/ws/')) return await socket(req, env, url, ip);
+      if (url.pathname.startsWith('/rt/')) return await rt(req, env, url, ip);
       if (url.pathname.startsWith('/api/')) return await api(req, env, url, ip, req.cf || {});
     } catch (e) {
       console.error(e);

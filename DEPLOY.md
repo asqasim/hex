@@ -194,3 +194,10 @@ Automated tests (they start their own local server):
 
     npm run test        # server: rooms, games, reconnects, quick play (Node 22+)
     npm run test:ui     # browser: two players through the real screens (Python + Playwright, server running on :8799)
+
+## Compatibility mode (networks that block WebSockets)
+
+If a player's network or software blocks WebSockets, the game switches by itself to ordinary HTTPS requests (`/rt/...`, long-polling).
+`wrangler.jsonc` must list `/rt/*` in `run_worker_first` (it does). Players in this mode see "(compatibility mode)" on the Multiplayer
+screen and get slightly slower updates. On the free plan each polling player keeps a Durable Object busy while they are in a room or the
+lobby, so very many such players at once will use up the daily free duration sooner than WebSocket players do.

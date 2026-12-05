@@ -11,7 +11,7 @@ let passed = 0, failed = 0; const failures = [];
 rmSync(STATE, { recursive: true, force: true }); mkdirSync(STATE, { recursive: true });
 execSync(`npx wrangler d1 migrations apply hex --local --persist-to ${STATE}`, { stdio: 'ignore' });
 const dev = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--persist-to', STATE,
-  '--var', 'DISABLE_LIMITS:1', '--var', 'GRACE_MS:2500', '--var', 'JOIN_WAIT_MS:4000', '--var', 'QUEUE_MS:7000'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  '--var', 'DISABLE_LIMITS:1', '--var', 'GRACE_MS:2500', '--var', 'JOIN_WAIT_MS:4000', '--var', 'QUEUE_MS:7000', '--var', 'POLL_TTL_MS:3000'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; dev.stdout.on('data', d => log += d); dev.stderr.on('data', d => log += d);
 const stop = () => { try { dev.kill('SIGTERM'); execSync('pkill -x workerd || true'); } catch { } };
 process.on('exit', stop);
@@ -44,7 +44,26 @@ class Player {
   }
   async create(s = { n: 7, tm: 0, swp: 0 }, pub = 0) { return http('POST', '/api/rooms', { public: pub, s }, this.token); }
   async join(code) { const c = this.open('/ws/room/' + code); await until(() => c.state || c.closed, 4000, this.name + ' joins ' + code); return c; }
-  closeAll() { this.socks.forEach(c => { try { c.ws.close(); } catch { } }); }
+  closeAll() { this.socks.forEach(c => { try { c.ws ? c.ws.close() : c.stop(); } catch { } }); }
+  openPoll(path) { const c = new PollSock(this.token, path); this.socks.push(c); return c; }
+  async joinPoll(code) { const c = this.openPoll('/ws/room/' + code); await until(() => c.state || c.closed, 5000, this.name + ' polls into ' + code); return c; }
+}
+/* The browser's HTTP fallback (js/net/socket.js Poller), written again here so the server is tested on its own. */
+class PollSock {
+  constructor(token, path) { Object.assign(this, { token, url: B + '/rt' + path.slice(3), sid: '', ack: 0, msgs: [], state: null, closed: null, dead: false, open: false }); this.run(); }
+  post(body) { return fetch(this.url, { method: 'POST', headers: { 'content-type': 'application/json', ...(this.token ? { authorization: 'Bearer ' + this.token } : {}) }, body: JSON.stringify(body) }).then(r => r.json()); }
+  handle(j) {
+    if (this.dead) return;
+    if (j.reset) { this.sid = ''; this.ack = 0; this.reset = true; return; }
+    if (j.sid) { this.sid = j.sid; this.open = true; }
+    for (const x of j.msgs || []) { if (x.n <= this.ack) continue; this.ack = x.n; this.msgs.push(x.m); if (x.m.t === 'state') this.state = x.m; if (x.m.t === 'bye') this.closed = { code: x.m.code, reason: x.m.reason }; }
+    if (j.closed) this.closed = j.closed;
+  }
+  async run() { while (!this.dead && !this.closed) { try { this.handle(await this.post({ sid: this.sid, ack: this.ack, wait: this.sid ? 20 : 0 })); } catch { await sleep(100); } } }
+  send(o) { return this.post({ sid: this.sid, ack: this.ack, msgs: [o], wait: 0 }).then(j => this.handle(j)); }
+  room() { return this.state && this.state.room; } you() { return this.state && this.state.you; }
+  stop() { this.dead = true; }                       // vanish without saying goodbye
+  async leave() { this.dead = true; await this.post({ sid: this.sid, close: 1 }); }
 }
 async function test(name, fn) {
   if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
@@ -227,6 +246,50 @@ await test('cancelling a search takes the player out of the queue', async () => 
   lp.send({ t: 'quick' }); await until(() => lp.msgs.find(m => m.t === 'queued'), 2000, 'queued');
   lp.send({ t: 'cancel' }); await until(() => lp.msgs.find(m => m.t === 'queued' && m.off), 2000, 'cancelled');
   lq.send({ t: 'quick' }); await sleep(4000); eq(lq.msgs.some(m => m.t === 'matched'), false, 'no ghost match'); P.closeAll(); Q.closeAll();
+});
+
+console.log('\n  HTTP fallback (for networks that block WebSockets)');
+await test('fallback echo needs no sign-in', async () => { const r = await http('POST', '/rt/ping', {}); eq(r.ok, 1, 'ping'); });
+await test('fallback refusals are readable too', async () => {
+  const none = new PollSock(null, '/ws/lobby'); await until(() => none.closed, 3000, 'no token'); eq(none.closed.code, 4401, 'no token'); none.stop();
+  const p = await Player.make('p'); const nr = p.openPoll('/ws/room/HEX-AAAA-AAAA'); await until(() => nr.closed, 3000, 'no room'); eq(nr.closed.code, 4404, 'missing room'); p.closeAll();
+});
+await test('fallback: a polling guest plays a full game against a WebSocket host', async () => {
+  const A = await Player.make('A'), Bp = await Player.make('B'); const { code } = await A.create({ n: 7, tm: 0, swp: 0 });
+  const a = await A.join(code), b = await Bp.joinPoll(code);
+  eq(b.you().seat, 1, 'guest seat'); await until(() => a.room().seats[1] && a.room().seats[1].online, 3000, 'host sees polling guest online');
+  b.send({ t: 'ready', v: true }); await until(() => a.room().seats[1].ready, 3000, 'ready'); a.send({ t: 'start' }); await until(() => b.room().phase === 'play', 4000, 'guest sees play');
+  for (let k = 0; k < 7; k++) {
+    await sleep(160); a.send({ t: 'move', i: RED[k] }); await until(() => b.room().g.mv.length === 2 * k + 1, 4000, 'polling guest sees red ' + k);
+    if (k < 6) { await sleep(160); b.send({ t: 'move', i: BLUE[k] }); await until(() => a.room().g.mv.length === 2 * k + 2, 4000, 'host sees polling move ' + k); }
+  }
+  await until(() => b.room().g.over === 1, 4000, 'guest sees the result'); eq(b.you().color, 2, 'guest colour');
+  a.send({ t: 'chat', text: 'gg' }); await until(() => b.msgs.some(m => m.t === 'chat' && m.m.text === 'gg'), 4000, 'chat over polling');
+  await b.leave(); A.closeAll();
+});
+await test('fallback: two polling players use quick play together', async () => {
+  const P = await Player.make('P'), Q = await Player.make('Q'); const lp = P.openPoll('/ws/lobby'), lq = Q.openPoll('/ws/lobby');
+  await until(() => lp.msgs.some(m => m.t === 'lobby') && lq.msgs.some(m => m.t === 'lobby'), 4000, 'lobby views');
+  lp.send({ t: 'quick' }); lq.send({ t: 'quick' });
+  const m = await until(() => lp.msgs.find(x => x.t === 'matched'), 9000, 'matched'); eq((await until(() => lq.msgs.find(x => x.t === 'matched'), 9000, 'Q matched')).code, m.code, 'same room');
+  const a = await P.joinPoll(m.code), b = await Q.joinPoll(m.code); await until(() => a.room().phase === 'play' && b.room().phase === 'play', 5000, 'auto start'); P.closeAll(); Q.closeAll();
+});
+await test('fallback: a polling player is told when the host removes them', async () => {
+  const A = await Player.make('A'), Bp = await Player.make('B'); const { code } = await A.create();
+  const a = await A.join(code), b = await Bp.joinPoll(code); a.send({ t: 'kick' });
+  await until(() => b.closed, 4000, 'kicked'); eq(b.closed.code, 4403, 'code'); A.closeAll();
+});
+await test('fallback: a polling player who vanishes loses by forfeit', async () => {
+  const A = await Player.make('A'), Bp = await Player.make('B'); const { code } = await A.create();
+  const a = await A.join(code), b = await Bp.joinPoll(code);
+  b.send({ t: 'ready', v: true }); await until(() => a.room().seats[1].ready, 3000, 'ready'); a.send({ t: 'start' }); await until(() => a.room().phase === 'play', 3000, 'play');
+  b.stop();   // no goodbye: the connection simply stops polling
+  await until(() => a.room().seats[1].online === false, 8000, 'host sees opponent gone'); await until(() => a.room().g.over, 8000, 'forfeit');
+  eq(a.room().g.over, 1, 'host wins'); eq(a.room().g.why, 'left', 'reason'); A.closeAll();
+});
+await test('fallback: an unknown session id is told to start over', async () => {
+  const P = await Player.make('P'); const r = await fetch(B + '/rt/lobby', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + P.token }, body: JSON.stringify({ sid: 'nope', wait: 0 }) }).then(x => x.json());
+  eq(r.reset, 1, 'reset');
 });
 
 stop();
