@@ -1,9 +1,8 @@
 /* REST API: sessions, profiles, leaderboard, rooms, reports, analytics and the admin tools. */
-import { json, fail, rnd, sha, cleanName, cleanText, cleanEmail, COUNTRIES, ISO, normSettings } from './util.js';
+import { json, fail, rnd, sha, cleanName, cleanText, cleanEmail, COUNTRIES, ISO, normSettings, limited } from './util.js';
 import { issue, authed, verifyGoogle, turnstile } from './auth.js';
 
 const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
-const limited = async (env, name, key) => { try { return env[name] ? !(await env[name].limit({ key })).success : false; } catch { return false; } };
 const lobby = (env, path, body) => env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby' + path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined);
 /* Admins are listed by player ID (ADMIN_IDS). Email addresses are not verified, so only a verified Google email counts. */
 const isAdmin = (env, u) => String(env.ADMIN_IDS || '').split(',').map(s => s.trim()).includes(u.id) || (u.kind === 'google' && !!u.email && String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).includes(u.email.toLowerCase()));
@@ -19,6 +18,7 @@ const day = t => new Date(t).toISOString().slice(0, 10);
 export async function api(req, env, url, ip, cf) {
   const p = url.pathname, m = req.method;
   if (p === '/api/config') return json({ googleClientId: env.GOOGLE_CLIENT_ID || '', turnstileSiteKey: env.TURNSTILE_SITE_KEY || '' });
+  if (p === '/api/health') return health(env);
   if (await limited(env, 'RL_API', ip)) return fail(429, 'rate', 'Too many requests. Please slow down.');
   if (p === '/api/guest' && m === 'POST') return guest(req, env, ip, cf);
   if (p === '/api/login/google' && m === 'POST') return google(req, env, ip, cf);
@@ -178,14 +178,46 @@ async function online(env) {
   return json({ online: onlineCache.n });
 }
 
+/* One URL that tells you whether the game server is healthy: database, lobby and a room object each get a round trip. */
+async function health(env) {
+  const out = { ok: true, t: Date.now(), checks: {}, notes: [] };
+  const run = async (k, f) => {
+    const t0 = Date.now();
+    try { await f(); out.checks[k] = { ok: true, ms: Date.now() - t0 }; }
+    catch (e) { out.ok = false; out.checks[k] = { ok: false, error: String((e && e.message) || e).slice(0, 120) }; }
+  };
+  await run('database', async () => { await q(env, 'SELECT 1 AS x').first(); });
+  await run('lobby', async () => { const r = await lobby(env, '/count'); if (!r.ok) throw new Error('status ' + r.status); });
+  await run('room', async () => { const r = await env.ROOM.get(env.ROOM.idFromName('health-check')).fetch('https://room/ping'); if (!r.ok) throw new Error('status ' + r.status); });
+  try { if (!(await q(env, "SELECT 1 FROM sqlite_master WHERE type='index' AND name='users_email'").first())) out.notes.push('Database migration 0002_email.sql has not been applied.'); } catch { }
+  return json(out, out.ok ? 200 : 503);
+}
+
+/* Creates a room. The Room object is created first and only then announced to the lobby, so a failure never leaves a
+   listing that points at nothing. A player can have one open room: asking again returns that room (and revives it if
+   the lobby still lists it but the room itself is gone). */
 async function createRoom(req, env, u) {
-  if (await limited(env, 'RL_ROOM', u.id)) return fail(429, 'rate', 'You are creating rooms too fast.');
+  if (await limited(env, 'RL_ROOM', u.id)) return fail(429, 'rate', 'You are creating rooms too fast. Wait a minute and try again.');
   const b = await body(req), s = normSettings(b.s), rk = b.rk && u.kind !== 'guest' ? 1 : 0, pub = b.public ? 1 : 0;
-  const r = await lobby(env, '/create', { host: peer(u), public: pub, rk, s });
-  const d = await r.json();
-  if (!r.ok) return fail(r.status, d.error || 'busy', d.message || 'Servers are busy right now.');
-  if (!d.existing) await env.ROOM.get(env.ROOM.idFromName(d.code)).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code: d.code, host: peer(u), public: pub, rk, s }) });
-  return json({ code: d.code });
+  let d;
+  try {
+    const r = await lobby(env, '/create', { host: peer(u), public: pub, rk, s });
+    d = await r.json();
+    if (!r.ok) return fail(r.status, d.error || 'busy', d.message || 'Servers are busy right now. Try again soon, or play offline.');
+  } catch (e) {
+    console.error('createRoom lobby failed', e && e.message);
+    return fail(503, 'busy', 'The lobby is not answering. Please try again in a moment.');
+  }
+  /* Always initialise: if the room is already alive the Room answers 409 and nothing changes. */
+  try {
+    const ri = await env.ROOM.get(env.ROOM.idFromName(d.code)).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code: d.code, host: peer(u), public: pub, rk, s }) });
+    if (!ri.ok && ri.status !== 409) throw new Error('room init ' + ri.status);
+  } catch (e) {
+    console.error('createRoom init failed', d.code, e && e.message);
+    try { await lobby(env, '/update', { code: d.code, closed: 1 }); } catch { }
+    return fail(503, 'busy', 'Could not open a room right now. Please try again.');
+  }
+  return json({ code: d.code, existing: !!d.existing });
 }
 
 /* Three different players reporting the same person within a day suspends them for 24 hours. */

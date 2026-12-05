@@ -182,3 +182,15 @@ Things to know:
 - *Multiplayer says it needs a connection:* the API did not answer. Check `npx wrangler tail`, and that the database id and migrations (step 2) are done.
 - *Google button missing:* `GOOGLE_CLIENT_ID` is empty, or your address is not in the authorized origins.
 - *Deploy errors about the assets directory or `.assetsignore`:* copy the full message to me.
+
+
+## Checking a deployment
+
+After every deploy, open `https://YOUR-SITE/api/health`. It should answer `{"ok":true,...}` with database, lobby and room all ok.
+If a player cannot connect, ask them to open Multiplayer and press **Test connection**, then **Copy report**: it shows which step fails
+(game server, live WebSocket connection, session, lobby).
+
+Automated tests (they start their own local server):
+
+    npm run test        # server: rooms, games, reconnects, quick play (Node 22+)
+    npm run test:ui     # browser: two players through the real screens (Python + Playwright, server running on :8799)

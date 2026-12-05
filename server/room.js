@@ -1,25 +1,29 @@
 /* Room Durable Object: one per game room. It is the referee: it validates every move with the shared rules,
    runs the turn timer, keeps the head-to-head score, relays chat (with spam control) and records results. */
 import R from '../js/game/rules.js';
-import { rnd, normSettings, cleanChat } from './util.js';
+import { rnd, normSettings, cleanChat, reject, bye, ms } from './util.js';
 const { dist, winPath, rpl } = R;
 
-const MAX_SPEC = 10, GRACE = 60e3, IDLE = 10 * 60e3, MUTES = [5, 15, 60];
+const MAX_SPEC = 10, GRACE = 60e3, IDLE = 10 * 60e3, JOIN_WAIT = 30e3, MUTES = [5, 15, 60];
 const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
 
 export class Room {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.r = null;
-    this.buckets = new WeakMap(); this.strikes = {}; this.lastMsg = {};
+    this.buckets = new WeakMap(); this.strikes = {}; this.lastMsg = {}; this.gone = new WeakSet();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => { this.r = (await ctx.storage.get('r')) || null; });
   }
 
   /* ---- helpers ---- */
+  get grace() { return ms(this.env.GRACE_MS, GRACE); }
+  get idle() { return ms(this.env.IDLE_MS, IDLE); }
+  get joinWait() { return ms(this.env.JOIN_WAIT_MS, JOIN_WAIT); }
   color(seat) { return 1 + ((seat + this.r.flip) & 1); }          // seat 0 is red until sides are swapped
   seatOf(color) { return ((color - 1) + this.r.flip) & 1; }
-  socks() { return this.ctx.getWebSockets(); }
-  online(uid) { return this.socks().some(w => w.deserializeAttachment()?.uid === uid); }
+  /* Open connections only: a socket that is closing must not count as "still online". */
+  socks() { return this.ctx.getWebSockets().filter(w => !this.gone.has(w) && w.readyState <= 1); }
+  online(uid, except) { return this.socks().some(w => w !== except && w.deserializeAttachment()?.uid === uid); }
   board() { return rpl(this.r.g.mv, this.r.g.mv.length, this.r.s.n); }
   swapOpen() { const { r } = this; return !!r.s.swp && r.phase === 'play' && r.g.mv.length === 1 && !r.g.over; }
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch { } }
@@ -35,7 +39,7 @@ export class Room {
   view() {
     const { r } = this, g = r.g;
     return {
-      code: r.code, public: r.public, rk: r.rk, s: r.s, phase: r.phase, flip: r.flip, gn: r.gn, host: r.host, sess: r.sess, rm: r.rematch,
+      code: r.code, public: r.public, rk: r.rk, auto: r.auto, s: r.s, phase: r.phase, flip: r.flip, gn: r.gn, host: r.host, sess: r.sess, rm: r.rematch,
       seats: r.seats.map(s => s && { uid: s.uid, name: s.name, av: s.av, rating: s.rating, kind: s.kind, ready: s.ready, online: this.online(s.uid) }),
       spec: this.socks().filter(w => w.deserializeAttachment().seat < 0).length,
       g: r.phase === 'lobby' ? null : { mv: g.mv, over: g.over, why: g.why || '', path: g.path || [], delta: g.delta || [0, 0], left: g.deadline ? Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000)) : 0 },
@@ -63,25 +67,29 @@ export class Room {
   /* ---- connections ---- */
   async fetch(req) {
     const u = new URL(req.url);
+    if (u.pathname === '/ping') return new Response('ok');
     if (u.pathname === '/init') {
       if (this.r) return new Response('exists', { status: 409 });
       const b = await req.json();
+      if (!b || !b.code || !b.host || !b.host.uid) return new Response('bad init', { status: 400 });
       this.r = {
         code: b.code, host: b.host.uid, public: b.public ? 1 : 0, rk: b.rk ? 1 : 0, auto: b.auto ? 1 : 0, s: normSettings(b.s),
         seats: [{ ...b.host, ready: true }, b.guest ? { ...b.guest, ready: true } : null],
         phase: 'lobby', flip: 0, gn: 0, sess: { w: [0, 0], n: 0 }, rematch: [0, 0], g: { mv: [], over: 0, path: [], deadline: 0 },
-        dc: {}, chat: [], mute: {}, mc: {}, kicked: [], idleAt: Date.now() + IDLE, created: Date.now(),
+        dc: {}, chat: [], mute: {}, mc: {}, kicked: [], idleAt: Date.now() + this.idle, created: Date.now(),
       };
+      /* A quick-play match: both players were told to connect. Whoever does not show up within the join window is dropped. */
+      if (this.r.auto) for (const sd of this.r.seats) if (sd) this.r.dc[sd.uid] = Date.now() + this.joinWait;
       await this.save(); await this.schedule(); this.notify();
       return new Response('ok');
     }
     if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
-    const r = this.r; if (!r) return new Response('No such room', { status: 404 });
+    const r = this.r; if (!r) return reject(4404, 'That room does not exist or has closed');
     const p = JSON.parse(decodeURIComponent(req.headers.get('x-peer')));
-    if (r.kicked.includes(p.uid)) return new Response('Removed from this room', { status: 403 });
+    if (r.kicked.includes(p.uid)) return reject(4403, 'You were removed from this room');
     let seat = r.seats.findIndex(s => s && s.uid === p.uid);
     if (seat < 0 && r.phase === 'lobby' && !r.seats[1] && p.uid !== r.host) { seat = 1; r.seats[1] = { ...p, ready: !!r.auto }; }
-    if (seat < 0 && this.socks().filter(w => w.deserializeAttachment().seat < 0).length >= MAX_SPEC) return new Response('Room is full', { status: 409 });
+    if (seat < 0 && this.socks().filter(w => w.deserializeAttachment().seat < 0).length >= MAX_SPEC) return reject(4409, 'Room is full');
     if (seat >= 0) { delete r.dc[p.uid]; r.seats[seat] = { ...r.seats[seat], name: p.name, av: p.av, rating: p.rating }; }
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
@@ -95,18 +103,19 @@ export class Room {
 
   async webSocketMessage(ws, raw) {
     if (!this.r || typeof raw !== 'string' || raw.length > 2000) return;
-    if (!this.rate(ws, 'all', 1, 10, 25)) return ws.close(4429, 'Too many messages');
+    if (!this.rate(ws, 'all', 1, 10, 25)) return bye(ws, 4429, 'Too many messages');
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (typeof m.t !== 'string' || !/^[a-z]+$/.test(m.t)) return;
     const f = this['on_' + m.t];
     if (f) await f.call(this, ws, ws.deserializeAttachment(), m);
   }
   async webSocketClose(ws) {
+    this.gone.add(ws);
     try { ws.close(); } catch { }
     const r = this.r; if (!r) return;
     const a = ws.deserializeAttachment();
-    if (a && a.seat >= 0 && !this.online(a.uid)) r.dc[a.uid] = Date.now() + GRACE;     // seat is kept for a minute
-    if (!this.socks().length) r.idleAt = Date.now() + IDLE;
+    if (a && a.seat >= 0 && !this.online(a.uid, ws)) r.dc[a.uid] = Date.now() + this.grace;     // seat is kept for a minute
+    if (!this.socks().some(w => w !== ws)) r.idleAt = Date.now() + this.idle;
     await this.commit();
   }
   webSocketError(ws) { return this.webSocketClose(ws); }
@@ -150,6 +159,7 @@ export class Room {
   async on_start(ws, a) {
     const { r } = this;
     if (a.seat !== 0 || r.phase !== 'lobby' || !r.seats[1] || !r.seats[1].ready) return;
+    if (!this.online(r.seats[1].uid)) return this.send(ws, { t: 'err', code: 'offline', msg: 'Your opponent is not connected.' });
     this.start(); await this.commit({ started: 1 });
   }
   start() {
@@ -182,16 +192,17 @@ export class Room {
   async on_kick(ws, a) {
     const { r } = this; if (a.seat !== 0 || r.phase === 'play' || !r.seats[1]) return;
     const uid = r.seats[1].uid; r.kicked.push(uid); r.seats[1] = null;
-    for (const w of this.socks()) if (w.deserializeAttachment().uid === uid) w.close(4403, 'Removed by the host');
+    for (const w of this.socks()) if (w.deserializeAttachment().uid === uid) bye(w, 4403, 'Removed by the host');
     await this.commit();
   }
   async on_leave(ws, a) {
     const { r } = this;
     if (a.seat >= 0) { if (r.phase === 'play') return this.finish(this.color(a.seat) === 1 ? 2 : 1, 'left'); await this.seatLeft(a.seat); }
-    ws.close(1000, 'bye');
+    try { ws.close(1000, 'bye'); } catch { }
   }
   async seatLeft(seat) {
     const { r } = this;
+    if (r.auto && r.phase === 'lobby') return this.close(4410, 'Your opponent did not join');
     if (seat === 1) r.seats[1] = null;
     else if (r.seats[1]) { r.seats[0] = { ...r.seats[1], ready: true }; r.seats[1] = null; r.host = r.seats[0].uid; for (const w of this.socks()) { const b = w.deserializeAttachment(); if (b.seat === 1) { b.seat = 0; w.serializeAttachment(b); } } }
     else return this.close();
@@ -238,10 +249,12 @@ export class Room {
     if (r.idleAt && r.idleAt <= now && !this.socks().length) return this.close();
     await this.schedule();
   }
-  async close() {
-    const code = this.r && this.r.code;
-    for (const w of this.socks()) { try { w.close(4404, 'Room closed'); } catch { } }
-    await this.ctx.storage.deleteAll(); this.r = null;
-    this.notify({ code });
+  async close(code = 4404, reason = 'Room closed') {
+    const rc = this.r && this.r.code;
+    for (const w of this.socks()) bye(w, code, reason);
+    this.r = null;
+    try { await this.ctx.storage.deleteAlarm(); } catch { }
+    await this.ctx.storage.deleteAll();
+    this.notify({ code: rc });
   }
 }

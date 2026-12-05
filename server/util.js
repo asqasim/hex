@@ -5,6 +5,26 @@ export const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/
 export const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 export const fail = (status, error, message) => json({ error, message }, status);
 
+/* Browsers cannot read the HTTP status of a failed WebSocket handshake, so every refusal is sent as a normal
+   connection that is closed at once with an application code (4000+). The client turns the code into a message.
+   4401 sign in again, 4403 not allowed, 4404 no such room, 4409 room full, 4410 opponent did not join,
+   4429 too many requests, 4503 servers busy. Works in a Worker and in a Durable Object. */
+export function reject(code, reason) {
+  const [client, server] = Object.values(new WebSocketPair());
+  server.accept(); server.close(code, reason);
+  return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'hex' } });
+}
+/* Ends a live connection on purpose. The code travels twice: as a normal message (read at once by the page) and as the
+   close code, so the player is told why even if the closing handshake is slow or never delivered. */
+export function bye(ws, code, reason) {
+  try { ws.send(JSON.stringify({ t: 'bye', code, reason })); } catch { }
+  try { ws.close(code, reason); } catch { }
+}
+/* Rate limit check that never blocks players if the limiter itself fails. DISABLE_LIMITS is for automated tests only. */
+export const limited = async (env, name, key) => { try { return env.DISABLE_LIMITS || !env[name] ? false : !(await env[name].limit({ key })).success; } catch { return false; } };
+/* Timing constants can be overridden by variables so tests do not have to wait minutes. */
+export const ms = (v, d) => (+v > 0 ? +v : d);
+
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no look-alikes
 export const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => ALPHA[x % 32]).join('');
 export const roomCode = () => `HEX-${rnd(4)}-${rnd(4)}`;

@@ -18,9 +18,11 @@ async function kdf(email, pw) {
 }
 
 const API = {
-  ok: false, state: 'connecting', cfg: {}, token: null, user: null, banned: '',
+  ok: false, state: 'connecting', cfg: {}, token: null, user: null, banned: '', err: '', tries: 0,
   async call(method, path, body) {
-    const r = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(this.token ? { authorization: 'Bearer ' + this.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    let r;
+    try { r = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(this.token ? { authorization: 'Bearer ' + this.token } : {}) }, body: body ? JSON.stringify(body) : undefined }); }
+    catch { const e = new Error('Cannot reach the game server. Check your internet connection.'); e.status = 0; e.code = 'network'; throw e; }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.message || 'Something went wrong. Please try again.'); e.status = r.status; e.code = j.error; throw e; }
     return j;
@@ -33,16 +35,37 @@ const API = {
   },
   clear() { this.token = null; this.user = null; LS.set('auth', null); },
   async newGuest() { const j = await this.call('POST', '/api/guest', { ts: await captcha(this.cfg.turnstileSiteKey) }); this.setUser(j.user, j.token); },
-  async boot() { try { await this.connect(); } catch { } this.state = this.ok ? 'ok' : 'offline'; },
+  /* Connects to the server. Never throws: on failure the app stays usable offline, `err` says why, and a few quiet
+     retries follow (back-off 3 s, 6 s, 12 s ... up to 30 s) so a short network hiccup does not leave a whole session offline. */
+  async boot() {
+    this.state = 'connecting';
+    try { await this.connect(); this.err = ''; this.tries = 0; }
+    catch (e) { this.err = (e && e.message) || 'Could not reach the game server.'; console.warn('Server connection failed:', e); }
+    this.state = this.ok ? 'ok' : 'offline';
+    if (!this.ok && !this.banned) this.later();
+    return this.ok;
+  },
+  later() { clearTimeout(this.rt); if (this.tries >= 8) return; this.rt = setTimeout(() => this.retry(), Math.min(30000, 3000 * 2 ** this.tries++)); },
+  async retry() {
+    clearTimeout(this.rt); if (this.ok) return true;
+    this.state = 'connecting'; refreshHome(); if (CUR === 'online') onl();
+    const ok = await this.boot(); np(); refreshHome();
+    if (ok) Net.start();
+    if (CUR === 'online') onl();
+    return ok;
+  },
+  /* The server no longer accepts our session. A guest simply gets a fresh guest identity; a signed-in player must sign in again. */
+  async reauth() { if (this.user && this.user.kind !== 'guest') return false; try { this.clear(); await this.newGuest(); return true; } catch { return false; } },
   async connect() {
-    const c = await fetch('/api/config');
-    if (!c.ok || !(c.headers.get('content-type') || '').includes('json')) return;
+    const c = await fetch('/api/config').catch(() => null);
+    if (!c) throw new Error('Cannot reach the game server. Check your internet connection.');
+    if (!c.ok || !(c.headers.get('content-type') || '').includes('json')) throw new Error('The game server is not answering (status ' + c.status + ').');
     this.cfg = await c.json();
     const saved = LS.get('auth', null);
     if (saved && saved.token) {
       this.token = saved.token;
       try { this.setUser((await this.call('GET', '/api/me')).user); }
-      catch (e) { if (e.status === 403) { this.banned = e.message; return; } if (e.status === 401) this.clear(); else return; }
+      catch (e) { if (e.status === 403) { this.banned = e.message; return; } if (e.status === 401) this.clear(); else throw e; }
     }
     if (!this.user) await this.newGuest();
     this.ok = true;

@@ -1,16 +1,21 @@
 /* Room chat UI. Messages arrive from the server already filtered and rate limited.
    The same element moves between the room screen and the in-game drawer. */
-let CH, UN = 0; const muted = new Set();
+let CH, UN = 0, MSGS = []; const muted = new Set();   // MSGS keeps messages that arrive before the chat box is on screen
 function chatEl() {
   if (CH) return CH;
   CH = document.createElement('div'); CH.className = 'chatc';
   CH.innerHTML = '<div class="msgs" id="chat"></div><div id="rep" class="rp"></div><div class="cmp"><input id="msg" maxlength="300" placeholder="Message" autocomplete="off" onkeydown="if(event.key==\'Enter\')send()"><button class="p" onclick="send()" aria-label="Send">' + I.send + '</button></div>';
+  MSGS.forEach(m => drawMsg(m, false));
   return CH;
 }
-function chatReset() { const c = $('#chat'); if (c) c.innerHTML = ''; }
+function chatReset() { MSGS = []; if (CH) CH.querySelector('#chat').innerHTML = ''; }
 function say(m) {
   if (muted.has(m.uid)) return;
-  const me = API.user && m.uid === API.user.id, d = document.createElement('div');
+  MSGS.push(m); if (MSGS.length > 60) MSGS.shift();
+  if (CH) drawMsg(m, true);
+}
+function drawMsg(m, live) {
+  const box = CH.querySelector('#chat'), me = API.user && m.uid === API.user.id, d = document.createElement('div');
   d.className = 'b' + (me ? ' me' : '');
   d.innerHTML = (me ? '' : '<small class="who"></small>') + (m.reply ? '<q></q>' : '') + '<span class="tx"></span><small class="ts"></small><div class="act"></div>';
   if (!me) d.querySelector('.who').textContent = m.name;
@@ -21,8 +26,8 @@ function say(m) {
   A('Reply', () => setRep(m.name, m.text));
   if (!me) { A('Report', () => reportUser(m)); A('Mute', () => { muted.add(m.uid); toast(m.name + ' muted'); }); }
   d.onclick = () => d.classList.toggle('sel');
-  $('#chat').append(d); $('#chat').scrollTop = 1e9;
-  if (!me && !$('#gs').classList.contains('on') && $('#s-game').classList.contains('on')) { UN++; $('#un').textContent = UN; }
+  box.append(d); box.scrollTop = 1e9;
+  if (live && !me && !$('#gs').classList.contains('on') && $('#s-game').classList.contains('on')) { UN++; $('#un').textContent = UN; }
 }
 function reportUser(m) { API.call('POST', '/api/report', { target: m.uid, room: RS && RS.room.code, reason: 'chat' }).then(() => toast('Report sent. Thank you.')).catch(e => toast(e.message)); }
 function setRep(w, t) { reply = w + ': ' + t.slice(0, 60); $('#rep').innerHTML = '<span></span><button aria-label="Cancel reply">✕</button>'; $('#rep span').textContent = 'Replying to ' + reply; $('#rep button').onclick = () => { reply = null; $('#rep').innerHTML = ''; }; $('#msg').focus(); }

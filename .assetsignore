@@ -1,5 +1,6 @@
 # Everything listed here is NOT uploaded as a public file.
 server/
+tests/
 migrations/
 node_modules/
 .wrangler/
