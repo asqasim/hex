@@ -1,9 +1,10 @@
 /* Leaderboard (live from the server) and the admin dashboard. */
 let lt = 'Global';
-async function board() {
+async function board(p = '') {   // p: id prefix of the containers (#<p>lt tabs, #<p>lb table)
   const tabs = ['Global', 'Weekly'].concat(S.country ? ['My country'] : []);
-  $('#lt').innerHTML = tabs.map(t => `<button class="${t == lt ? 'on' : ''}" onclick="lt='${t}';board()">${t}</button>`).join('');
-  const T = $('#lb');
+  if (!$('#' + p + 'lt')) return;
+  $('#' + p + 'lt').innerHTML = tabs.map(t => `<button class="${t == lt ? 'on' : ''}" onclick="lt='${t}';board('${p}')">${t}</button>`).join('');
+  const T = $('#' + p + 'lb');
   if (!API.ok) { T.innerHTML = '<tr><td class="mu">The leaderboard needs a connection to the server.'; return; }
   T.innerHTML = '<tr><td class="mu">Loading…';
   try {

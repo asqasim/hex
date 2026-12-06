@@ -1,5 +1,9 @@
-/* Multiplayer screens: lobby menu, public rooms and the room itself. All data comes from the server (js/net). */
+/* Multiplayer screens: the tabbed lobby (Lobbies / Friends / Leaderboard) and the room itself. All data comes from the server (js/net).
+   The lobby is built like a classic game browser: title bar, tabs, toolbar, list view and status bar. */
 const tmTxt = t => t ? t + 's timer' : 'no timer';
+let RC = { pub: 1, n: 11, tm: 0, swp: 1, rk: 0, ...LS.get('rc', {}) };      // rules last used in the Create Room dialog
+const canRank = () => !!(API.ok && API.user && API.user.kind !== 'guest');
+const MPTABS = [['lobbies', 'Lobbies'], ['friends', 'Friends'], ['board', 'Leaderboard']];
 
 /* ---- connection test: tells the player (and us) exactly which step is broken ---- */
 let DIAG = '', DIAGT = '';
@@ -46,46 +50,108 @@ function paintDiag(rows) {
   showDiag();
 }
 function showDiag() { const d = $('#diag'); if (d && DIAG) d.innerHTML = DIAG + `<div class="row" style="margin-top:.5rem"><button onclick="try{navigator.clipboard.writeText(DIAGT);toast('Report copied')}catch{toast('Could not copy')}">Copy report</button></div>`; }
-const netFoot = () => `<div class="card" style="max-width:480px;margin-top:1.2rem"><p class="mu" style="margin:0">${Net.live ? '● Connected to the lobby' + (Sock.wsOk === false ? ' (compatibility mode)' : '') : Net.lobby ? '● Connecting to the lobby…' : '● Lobby not connected'}</p><div class="row" style="margin-top:.6rem"><button onclick="diagnose()">Test connection</button>${Net.lobby ? '' : '<button class="p" onclick="Net.connectLobby();Net.refresh(true)">Reconnect</button>'}</div><div id="diag" class="mu" style="margin-top:.6rem"></div></div>`;
+const netText = () => Net.live ? 'Connected' + (Sock.wsOk === false ? ' (compatibility mode)' : '') : Net.lobby ? 'Connecting to the lobby…' : 'Lobby not connected';
+function mpTab(t) { Net.tab = t; Net.dlg = false; onl(); }
+function mpSel(c) { Net.sel = c; document.querySelectorAll('#s-online tr[data-c]').forEach(r => r.classList.toggle('sel', r.dataset.c === c)); }
+function mpOpen(c) { if (!Net.busy && !Net.joining) Net.join(c); }
+function mpDlg(on, pub) { if (pub !== undefined) RC.pub = pub; Net.dlg = on; onl(); if (on) { const f = $('#rc-n'); if (f) f.focus(); } }
+function rcSet(k, v) { RC[k] = v; LS.set('rc', RC); }
+function rcCreate() { LS.set('rc', RC); Net.create(RC.pub, RC); }
+
+/* The Create Room dialog: every rule is chosen here; nothing is created until Create is pressed. */
+function createDlg() {
+  const o = (list, cur, fmt) => list.map(v => `<option value="${v}" ${v == cur ? 'selected' : ''}>${fmt(v)}</option>`).join(''), rank = canRank();
+  return `<div class="mp-ov" onmousedown="if(event.target===this)mpDlg(false)"><div class="mp-dlg" role="dialog" aria-label="Create Room">
+    <div class="mp-dt"><b>Create Room</b><button class="x" aria-label="Close" onclick="mpDlg(false)">×</button></div>
+    <div class="mp-db">
+      <fieldset><legend>Visibility</legend>
+        <label><input type="radio" name="rcv" ${RC.pub ? 'checked' : ''} onchange="rcSet('pub',1)"> <b>Public</b> – listed in the lobby, anyone can join or watch</label>
+        <label><input type="radio" name="rcv" ${RC.pub ? '' : 'checked'} onchange="rcSet('pub',0)"> <b>Private</b> – only people with the code or link</label>
+      </fieldset>
+      <fieldset><legend>Game rules</legend>
+        <div class="mp-fr"><label for="rc-n">Board size</label><select id="rc-n" onchange="rcSet('n',+this.value)">${o(SIZES, RC.n, v => v + ' × ' + v)}</select></div>
+        <div class="mp-fr"><label for="rc-tm">Turn timer</label><select id="rc-tm" onchange="rcSet('tm',+this.value)">${o(TIMES, RC.tm, v => v ? v + ' seconds' : 'No timer')}</select></div>
+        <div class="mp-fr"><label for="rc-sw">Swap rule</label><label class="mp-chk"><input id="rc-sw" type="checkbox" ${RC.swp ? 'checked' : ''} onchange="rcSet('swp',this.checked?1:0)"> Second player may swap after the first move</label></div>
+        <div class="mp-fr"><label for="rc-rk">Mode</label><select id="rc-rk" ${rank ? '' : 'disabled'} onchange="rcSet('rk',+this.value)"><option value="0">Casual</option><option value="1" ${rank && RC.rk ? 'selected' : ''}>Ranked (counts for rating)</option></select></div>
+        ${rank ? '' : '<p class="mu">Sign in to play ranked games.</p>'}
+      </fieldset>
+    </div>
+    <div class="mp-df"><button class="p" onclick="rcCreate()">Create</button><button onclick="mpDlg(false)">Cancel</button></div>
+  </div></div>`;
+}
+document.addEventListener('keydown', e => {
+  if (CUR !== 'online' || !Net.dlg) return;
+  if (e.key === 'Escape') mpDlg(false);
+  else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); rcCreate(); }
+});
+
+/* One row per public room. A waiting room offers Join; a game in progress (or a full room) offers Watch. */
+function roomRows() {
+  if (!Net.rooms.length) return `<tr><td colspan="8" class="mp-empty">No public rooms right now. Press <b>Create Room…</b> to open one, or try <b>Quick Play</b>.</td></tr>`;
+  return Net.rooms.map(r => {
+    const open = r.phase === 'lobby' && r.players < 2;
+    return `<tr data-c="${r.code}" class="${Net.sel === r.code ? 'sel' : ''}" onclick="mpSel('${r.code}')" ondblclick="mpOpen('${r.code}')">
+      <td>${esc(r.host || '?')}</td><td>${r.n} × ${r.n}</td><td>${tf(r.tm)}</td><td class="hm">${r.swp ? 'Yes' : 'No'}</td><td class="hm">${r.rk ? 'Ranked' : 'Casual'}</td><td>${r.players}/2${r.spec ? ' +' + r.spec : ''}</td><td class="hm">${open ? 'Waiting' : r.phase === 'play' ? 'Playing' : 'Full'}</td>
+      <td class="mp-act"><button ${open ? 'class="p"' : ''} onclick="event.stopPropagation();mpOpen('${r.code}')">${open ? 'Join' : 'Watch'}</button></td></tr>`;
+  }).join('');
+}
+const qTxt = () => `${Math.floor((Date.now() - Net.qAt) / 1000)} s · ${Net.online} online${Net.queued > 1 ? ' · ' + Net.queued + ' searching' : ''}`;
+/* The yellow message line above the toolbar: creating, joining or searching. */
+function mpBanner() {
+  if (Net.busy) return `<div class="mp-msg"><span>Creating your room…</span></div>`;
+  if (Net.joining) return `<div class="mp-msg"><span>Joining room ${esc(Net.joining)}…</span><button onclick="Net.leave(true);Net.refresh(true)">Cancel</button></div>`;
+  if (Net.searching) {
+    const late = Date.now() - Net.qAt >= 20000;
+    return `<div class="mp-msg"><span>Searching for an opponent… <span id="qel">${qTxt()}</span></span><button onclick="Net.cancelQuick()">Cancel</button></div>${late ? `<div class="mp-msg"><span>No opponent yet. You can wait, or:</span><button onclick="mpDlg(true,1)">Open a public room…</button><button onclick="setup('ai')">Play the computer</button></div>` : ''}`;
+  }
+  return '';
+}
+function lobbiesPanel() {
+  const idle = !Net.busy && !Net.joining, others = Math.max(0, Net.online - 1);
+  return `${mpBanner()}<div class="mp-bar">
+    <button class="p" ${idle ? '' : 'disabled'} onclick="mpDlg(true)">Create Room…</button>
+    <button ${idle && (Net.live || Net.searching) ? '' : 'disabled'} onclick="Net.quick()">${Net.searching ? 'Stop searching' : 'Quick Play (' + others + ' available)'}</button>
+    ${canRank() ? `<label class="chk"><input type="checkbox" ${Net.rk ? 'checked' : ''} onchange="Net.rk=this.checked"> Ranked</label>` : ''}
+    <span class="sp"></span>
+    <label for="code">Join by code:</label><input id="code" placeholder="HEX-XXXX-XXXX" size="14" maxlength="14" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key=='Enter')joinCode()"><button ${idle ? '' : 'disabled'} onclick="joinCode()">Join</button>
+  </div>
+  <div class="mp-list"><table><thead><tr><th>Host<th>Board<th>Timer<th class="hm">Swap<th class="hm">Mode<th>Players<th class="hm">Status<th class="mp-act"><button title="Refresh the list" onclick="if(Net.lobby)Net.lobby.send({t:'list'})">Refresh</button></tr></thead><tbody>${roomRows()}</tbody></table></div>`;
+}
+function friendsPanel() {
+  return `<div class="mp-pad"><fieldset><legend>Friends list</legend><p>A friends list is not available yet.</p></fieldset>
+    <fieldset><legend>Play with a friend now</legend><ol><li>Press <b>Create Room…</b> and choose <b>Private</b>.</li><li>In the room, use <b>Invite</b> to share the link, or send the room code.</li><li>Your friend opens the link, or types the code under <b>Join by code</b>.</li></ol>
+    <button class="p" onclick="mpTab('lobbies');mpDlg(true,0)">Create private room…</button></fieldset></div>`;
+}
+const boardPanel = () => `<div class="mp-pad"><div class="mp-sub" id="mlt"></div><div class="mp-list"><table id="mlb"></table></div></div>`;
 
 function onl() {
   const el = $('#s-online'); clearInterval(Net.qt);
   if (!API.ok) {
     const why = API.banned || (API.state === 'connecting' ? 'Connecting to the server…' : 'Multiplayer needs a connection to the Hex server.');
-    el.innerHTML = `<h2>Multiplayer</h2><div class="card" style="max-width:480px"><p>${esc(why)}</p>${API.err && !API.banned && API.state !== 'connecting' ? `<p class="mu">${esc(API.err)}</p>` : ''}<p class="mu">The offline modes still work.</p><div class="row">${API.banned ? '' : '<button class="p" onclick="API.tries=0;API.retry()">Try again</button>'}<button onclick="diagnose()">Test connection</button><button onclick="show(\'home\')">Back to menu</button></div><div id="diag" class="mu" style="margin-top:.6rem"></div></div>`;
+    el.innerHTML = `<div class="mp"><div class="mp-title"><b>Multiplayer</b><span class="mu">Offline</span></div><div class="mp-panel mp-pad"><p><b>${esc(why)}</b></p>${API.err && !API.banned && API.state !== 'connecting' ? `<p class="mu">${esc(API.err)}</p>` : ''}<p class="mu">The offline modes still work.</p><div class="row">${API.banned ? '' : '<button class="p" onclick="API.tries=0;API.retry()">Try again</button>'}<button onclick="diagnose()">Test connection</button><button onclick="show('home')">Back to menu</button></div><div id="diag" class="mp-diag"></div></div></div>`;
     showDiag();
     return;
   }
   if (!Net.lobby) Net.connectLobby();
   const keep = $('#code'), typed = keep ? keep.value : '', focused = keep && document.activeElement === keep;   // keep what the player is typing when the screen refreshes
-  let body;
-  if (Net.busy || Net.joining) {
-    body = `<div class="card" style="max-width:480px"><h3>${Net.busy ? 'Creating your room…' : 'Joining room ' + esc(Net.joining) + '…'}</h3><p class="mu">This takes a few seconds.</p><div class="row"><button onclick="Net.leave(true);Net.busy=false;Net.refresh(true)">Cancel</button></div></div>`;
-  } else if (Net.searching) {
-    const t = Math.floor((Date.now() - Net.qAt) / 1000), late = t >= 20;
-    body = `<div class="card" style="max-width:480px"><h3>Searching for an opponent…</h3><p class="mu" id="qel">${qTxt()}</p>${late
-      ? `<p>No one has joined yet. While you wait you can:</p><div class="stack2">${opt(I.users, 'Open a public room', 'Anyone can join from the room list', 'Net.create(1)')}${opt(I.cpu, 'Play the computer', 'This stops the search', "setup('ai')")}</div>`
-      : '<p class="mu">Most matches are found within a minute.</p>'}<div class="row" style="margin-top:.8rem"><button onclick="Net.cancelQuick()">Cancel search</button></div></div>`;
-    Net.qt = setInterval(() => {
-      if (!Net.searching || CUR !== 'online') return clearInterval(Net.qt);
-      const q = $('#qel'); if (q) q.textContent = qTxt();
-      if (Math.floor((Date.now() - Net.qAt) / 1000) === 20) onl();
-    }, 1000);
-  } else {
-    const n = Net.rooms.length;
-    body = `${opt(I.bolt, 'Quick play', 'Find an opponent at your level', 'Net.quick()')}${S.signed ? `<label><input type="checkbox" ${Net.rk ? 'checked' : ''} onchange="Net.rk=this.checked"> Ranked (counts for your rating)</label>` : ''}${opt(I.plus, 'Create private room', 'Get a code to share with friends', 'Net.create(0)')}${opt(I.users, 'Create public room', 'Listed so anyone can join', 'Net.create(1)')}${opt(I.users, 'Join public room', n + (n === 1 ? ' room' : ' rooms') + ' available', 'openRooms()')}<h3 style="margin-top:1.4rem">Have a code?</h3><div class="cmp"><input id="code" placeholder="Enter room code" autocapitalize="characters" onkeydown="if(event.key=='Enter')joinCode()"><button class="p" onclick="joinCode()">Join</button></div><div class="row" style="margin-top:1.2rem"><button onclick="show('board')">${I.cup}Leaderboard</button></div>`;
-  }
-  el.innerHTML = `<h2>Multiplayer</h2>${body}${netFoot()}`;
+  const body = Net.tab === 'friends' ? friendsPanel() : Net.tab === 'board' ? boardPanel() : lobbiesPanel(), rooms = Net.rooms.length;
+  el.innerHTML = `<div class="mp">
+    <div class="mp-title"><b>Multiplayer</b><span>${Net.live ? '●' : '○'} ${esc(netText())}</span></div>
+    <div class="mp-tabs" role="tablist">${MPTABS.map(([k, t]) => `<button role="tab" class="${Net.tab === k ? 'on' : ''}" aria-selected="${Net.tab === k}" onclick="mpTab('${k}')">${t}${k === 'lobbies' ? ' (' + rooms + ')' : ''}</button>`).join('')}</div>
+    <div class="mp-panel">${body}</div>
+    <div class="mp-foot"><span>${rooms} ${rooms == 1 ? 'room' : 'rooms'} · ${Net.online} online · ${Net.queued} searching</span><span>${Net.lobby ? '' : '<a href="#" onclick="Net.connectLobby();Net.refresh(true);return false">Reconnect</a> · '}<a href="#" onclick="diagnose();return false">Test connection</a></span></div>
+    <div id="diag" class="mp-diag"></div>
+  </div>${Net.dlg ? createDlg() : ''}`;
   if (typed && $('#code')) $('#code').value = typed;
   if (focused && $('#code')) $('#code').focus();
   showDiag();
+  if (Net.tab === 'board') board('m');
+  if (Net.searching) Net.qt = setInterval(() => {
+    if (!Net.searching || CUR !== 'online') return clearInterval(Net.qt);
+    const q = $('#qel'); if (q) q.textContent = qTxt();
+    if (Math.floor((Date.now() - Net.qAt) / 1000) === 20) onl();       // show the "no opponent yet" options
+  }, 1000);
 }
-const qTxt = () => `${Math.floor((Date.now() - Net.qAt) / 1000)} s · ${Net.online} online${Net.queued > 1 ? ' · ' + Net.queued + ' searching' : ''}`;
-function renderRooms() {
-  const rows = Net.rooms.map(r => `<div class="slot"><span class="pav2">${esc(r.host[0].toUpperCase())}</span><span><b>${esc(r.host)}</b><br><span class="mu">${r.n} × ${r.n} · ${tmTxt(r.tm)} · ${r.rk ? 'Ranked' : 'Casual'}</span></span><button class="p" onclick="Net.join('${r.code}')">Join</button></div>`).join('');
-  $('#s-rooms').innerHTML = `<button class="back" onclick="show('online')">‹ Back</button><h2>Public rooms</h2><div class="rl">${rows || '<div class="card"><p>No open rooms right now.</p><p class="mu">Create a private room and send the code to a friend, or try Quick play.</p></div>'}</div>`;
-}
-function openRooms() { renderRooms(); show('rooms'); if (Net.lobby) Net.lobby.send({ t: 'list' }); }
 function joinCode() {
   const c = $('#code').value.trim().toUpperCase().replace(/\s+/g, '');
   if (!/^HEX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) return toast('Codes look like HEX-K7QP-92XM');

@@ -18,6 +18,7 @@ const Net = {
   lobby: null, room: null, live: false, online: 0, rooms: [], queued: 0,
   searching: false, qAt: 0, rk: false,      // quick play
   busy: false, joining: '', pend: '', sig: '',
+  tab: 'lobbies', dlg: false, sel: '',      // Multiplayer screen: current tab, Create Room dialog open, selected room in the list
 
   /* Called once the server session is ready (at start-up, or after a retry). */
   start() {
@@ -52,8 +53,11 @@ const Net = {
   /* Repaints the Multiplayer screens, but only when something they show has changed (so buttons are not replaced under a tap). */
   refresh(force) {
     refreshHome();
-    if (CUR === 'rooms') { const k = this.rooms.map(r => r.code + r.players).join(); if (force || k !== this.rk2) { this.rk2 = k; renderRooms(); } }
-    if (CUR === 'online') { const k = [this.online, this.rooms.length, this.queued, this.searching, this.live, !!this.lobby, this.busy, this.joining, API.ok].join('|'); if (force || k !== this.sig) { this.sig = k; onl(); } }
+    if (CUR === 'online') {
+      const k = [this.online, this.rooms.map(r => r.code + r.players + r.phase + r.spec).join(), this.queued, this.searching, this.live, !!this.lobby, this.busy, this.joining, API.ok, this.tab].join('|');
+      /* While the Create Room dialog is open, only an explicit change repaints (the dialog keeps its own values). */
+      if (force || (k !== this.sig && !this.dlg)) { this.sig = k; onl(); }
+    }
   },
 
   send(o) { return !!(this.room && this.room.send(o)); },
@@ -62,18 +66,20 @@ const Net = {
   quick() {
     if (this.searching) return this.cancelQuick();
     if (!this.lobby || !this.live) return toast('Still connecting to the lobby. Try again in a moment.');
-    this.lobby.send({ t: 'quick', rk: this.rk && S.signed ? 1 : 0 });
+    this.lobby.send({ t: 'quick', rk: this.rk && canRank() ? 1 : 0 });
     this.searching = true; this.qAt = Date.now(); this.refresh(true);
   },
   cancelQuick() { if (this.lobby) this.lobby.send({ t: 'cancel' }); this.searching = false; this.refresh(true); },
 
   /* ---- rooms ---- */
-  async create(pub) {
+  /* o: the rules chosen in the Create Room dialog {n, tm, swp, rk}; anything missing falls back to the last used values. */
+  async create(pub, o = {}) {
     if (this.busy || this.joining) return;
     if (this.searching) this.cancelQuick();
-    this.busy = true; this.refresh(true);
+    this.dlg = false; this.busy = true; this.refresh(true);
+    const d = typeof RC === 'object' ? RC : {};
     try {
-      const j = await API.call('POST', '/api/rooms', { public: pub ? 1 : 0, s: { n: SU.n, tm: SU.tm, swp: SU.swp } });
+      const j = await API.call('POST', '/api/rooms', { public: pub ? 1 : 0, rk: +(o.rk ?? d.rk ?? 0) ? 1 : 0, s: { n: o.n ?? d.n ?? 11, tm: o.tm ?? d.tm ?? 0, swp: o.swp ?? d.swp ?? 1 } });
       this.busy = false; this.join(j.code);
     } catch (e) {
       this.busy = false;
@@ -82,7 +88,8 @@ const Net = {
     }
   },
   join(code) {
-    this.leave(true);
+    if (this.searching) this.cancelQuick();
+    this.dlg = false; this.leave(true);
     this.joining = code; this.refresh(true);
     this.jt = setTimeout(() => { if (this.joining === code) { this.leave(true); this.ended('The server did not answer in time. Please try again.'); } }, 25000);
     const s = this.room = new Sock('/ws/room/' + code, {

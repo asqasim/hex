@@ -152,7 +152,7 @@ await test('swap rule hands the first move over', async () => {
   A.closeAll(); Bp.closeAll();
 });
 
-await test('public room shows in the lobby list until a second player sits', async () => {
+await test('public room stays in the lobby list with its player and watcher counts', async () => {
   const A = await Player.make('A'), Bp = await Player.make('B'), W = await Player.make('W');
   const lob = W.open('/ws/lobby'); await until(() => lob.msgs.some(m => m.t === 'lobby'), 3000, 'lobby view');
   const { code } = await A.create({ n: 9, tm: 30, swp: 1 }, 1); await A.join(code);
@@ -160,8 +160,19 @@ await test('public room shows in the lobby list until a second player sits', asy
   await until(listed, 6000, 'room listed'); eq(listed(), true, 'listed');
   const priv = await (await Player.make('P')).create({ n: 7, tm: 0, swp: 0 }, 0);
   await sleep(2000); const last = [...lob.msgs].reverse().find(x => x.t === 'lobby'); eq(last.rooms.some(r => r.code === priv.code), false, 'private never listed');
-  await Bp.join(code);
-  await until(() => !listed(), 6000, 'room unlisted after join'); W.closeAll(); A.closeAll(); Bp.closeAll();
+  const entry = () => { const m = [...lob.msgs].reverse().find(x => x.t === 'lobby'); return m && m.rooms.find(r => r.code === code); };
+  eq(entry().players, 1, 'one player while waiting'); eq(entry().phase, 'lobby', 'waiting phase');
+  const b = await Bp.join(code); await until(() => entry() && entry().players === 2, 6000, 'listing shows both players'); eq(entry().n, 9, 'board size shown');
+  const w = await W.join(code); await until(() => entry() && entry().spec === 1, 6000, 'spectator counted'); eq(w.you().seat, -1, 'watcher seat');
+  W.closeAll(); A.closeAll(); Bp.closeAll();
+});
+
+await test('a waiting public room is hidden while its host is away and returns with them', async () => {
+  const A = await Player.make('A'), W = await Player.make('W'); const lob = W.open('/ws/lobby');
+  const { code } = await A.create({ n: 7, tm: 0, swp: 0 }, 1); let a = await A.join(code);
+  const listed = () => { const m = [...lob.msgs].reverse().find(x => x.t === 'lobby'); return !!(m && m.rooms.some(r => r.code === code)); };
+  await until(listed, 6000, 'listed'); a.drop(); await until(() => !listed(), 6000, 'hidden while host is away');
+  a = await A.join(code); await until(listed, 6000, 'listed again'); A.closeAll(); W.closeAll();
 });
 
 await test('chat reaches the other player and bad words are masked', async () => {

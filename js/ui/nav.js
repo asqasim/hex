@@ -1,6 +1,6 @@
 /* Screen navigation and the top bar (back button + player nameplate). */
 let CUR='home';
-const BK={setup:'home',online:'home',rooms:'online',room:'online',how:'home',settings:'home',profile:'home',stats:'profile',board:'online',friends:'online',replay:'stats',admin:'settings',quit:'home'}; // where Back goes
+const BK={setup:'home',online:'home',room:'online',how:'home',settings:'home',profile:'home',stats:'profile',board:'online',friends:'online',replay:'stats',admin:'settings',quit:'home'}; // where Back goes
 const lvl=()=>1+Math.floor(ST.length/3);
 const soon=()=>toast('Coming soon');
 /* Name chip with the level hexagon attached. */

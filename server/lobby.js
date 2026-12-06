@@ -89,9 +89,11 @@ export class Lobby {
     return json({ ok: true });
   }
 
+  /* Every public room, waiting ones first (newest first), then games in progress that can be watched. */
   view() {
-    const rooms = Object.values(this.rooms).filter(r => r.public && r.phase === 'lobby' && r.players < 2).sort((a, b) => b.ts - a.ts).slice(0, 30)
-      .map(r => ({ code: r.code, host: r.host, n: r.n, tm: r.tm, swp: r.swp, rk: r.rk, players: r.players }));
+    const rooms = Object.values(this.rooms).filter(r => r.public && !(r.phase === 'lobby' && r.away))     // a waiting room whose host has dropped is hidden until they return
+      .sort((a, b) => (a.phase === 'lobby' && a.players < 2 ? 0 : 1) - (b.phase === 'lobby' && b.players < 2 ? 0 : 1) || b.ts - a.ts).slice(0, 40)
+      .map(r => ({ code: r.code, host: r.host, n: r.n, tm: r.tm, swp: r.swp, rk: r.rk, players: r.players, phase: r.phase, spec: r.spec || 0 }));
     return { t: 'lobby', online: this.users().size, rooms, queued: this.socks().filter(w => this.att(w).q).length };
   }
   broadcast() { const m = JSON.stringify(this.view()); for (const w of this.socks()) { try { w.send(m); } catch { } } }

@@ -52,7 +52,7 @@ export class Room {
   }
   notify(extra = {}) {
     const { r } = this;
-    const s = r ? { code: r.code, public: r.public, phase: r.phase, host: r.seats[0]?.name, n: r.s.n, tm: r.s.tm, swp: r.s.swp, rk: r.rk, players: r.seats.filter(Boolean).length, spec: 0, ...extra } : { closed: 1, code: extra.code };
+    const s = r ? { code: r.code, public: r.public, phase: r.phase, host: r.seats[0]?.name, n: r.s.n, tm: r.s.tm, swp: r.s.swp, rk: r.rk, players: r.seats.filter(Boolean).length, spec: this.socks().filter(w => (w.deserializeAttachment() || {}).seat < 0).length, away: r.seats[0] && !this.online(r.seats[0].uid) ? 1 : 0, ...extra } : { closed: 1, code: extra.code };
     this.ctx.waitUntil(this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).fetch('https://lobby/update', { method: 'POST', body: JSON.stringify(s) }));
   }
   async commit(extra) { await this.save(); await this.schedule(); this.broadcast(); this.notify(extra); }
