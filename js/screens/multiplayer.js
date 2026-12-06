@@ -65,8 +65,8 @@ function createDlg() {
     <div class="mp-dt"><b>Create Room</b><button class="x" aria-label="Close" onclick="mpDlg(false)">×</button></div>
     <div class="mp-db">
       <fieldset><legend>Visibility</legend>
-        <label><input type="radio" name="rcv" ${RC.pub ? 'checked' : ''} onchange="rcSet('pub',1)"> <b>Public</b> – listed in the lobby, anyone can join or watch</label>
-        <label><input type="radio" name="rcv" ${RC.pub ? '' : 'checked'} onchange="rcSet('pub',0)"> <b>Private</b> – only people with the code or link</label>
+        <label><input type="radio" name="rcv" ${RC.pub ? 'checked' : ''} onchange="rcSet('pub',1)"> <span><b>Public</b> – listed in the lobby, anyone can join or watch</span></label>
+        <label><input type="radio" name="rcv" ${RC.pub ? '' : 'checked'} onchange="rcSet('pub',0)"> <span><b>Private</b> – only people with the code or link</span></label>
       </fieldset>
       <fieldset><legend>Game rules</legend>
         <div class="mp-fr"><label for="rc-n">Board size</label><select id="rc-n" onchange="rcSet('n',+this.value)">${o(SIZES, RC.n, v => v + ' × ' + v)}</select></div>

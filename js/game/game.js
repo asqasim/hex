@@ -20,7 +20,7 @@ function render(){
   const svg=$('#gb svg');svg.style.setProperty('--turn',G.turn==1?'var(--r)':'var(--b)');svg.dataset.turn=G.over?0:G.turn; // board edge of the idle player fades
   clk();
   $('#gh').textContent='Game '+(SESS.n+(G.over?0:1))+(G.mode=='online'?' · online':'');
-  [1,2].forEach(p=>{const e=$('#pl'+p),c=p==1?'--r':'--b';e.innerHTML=`<span class="dot" style="background:var(${c})"></span><b></b><svg class="sc" viewBox="0 0 40 46"><polygon points="20,3 37,12.5 37,33.5 20,43 3,33.5 3,12.5" fill="var(${c})"/><text x="20" y="29" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Sora,sans-serif">${SESS.w[idn(p)]}</text></svg>`;e.querySelector('b').textContent=G.names[p-1]});
+  [1,2].forEach(p=>{const e=$('#pl'+p),c=p==1?'--r':'--b';e.innerHTML=`<span class="dot" style="background:var(${c})"></span><b></b><svg class="sc" viewBox="0 0 40 46"><polygon points="20,3 37,12.5 37,33.5 20,43 3,33.5 3,12.5" fill="var(${c})"/><text x="20" y="29" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Segoe UI,Arial,sans-serif">${SESS.w[idn(p)]}</text></svg>`;e.querySelector('b').textContent=G.names[p-1]});
   $('#status').textContent=G.over?`${G.names[G.over-1]} wins`:G.sw&&human()?'Swap available: take over the first move or play on.':`${G.names[G.turn-1]} to move`;
   if(G.mode=='online'&&G.oppOff&&!G.over)$('#status').textContent+=' (opponent disconnected)';
   if(G.tut&&!G.over&&human())$('#status').textContent=TUT[Math.min(G.mv.length>>1,3)];

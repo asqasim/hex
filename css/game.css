@@ -5,9 +5,8 @@
   right: 5px;
   background: var(--r);
   color: #fff;
-  border-radius: 9px;
-  padding: 0 .35rem;
-  font-size: .7rem;
+  padding: 0 .3rem;
+  font-size: 11px;
 }
 #un:empty {
   display: none;
@@ -46,7 +45,7 @@ body.ing main {
   height: 48px;
   padding: 0 0 0 .8rem;
   border: 1px solid var(--ln);
-  border-radius: 24px 12px 12px 24px;
+  box-shadow: inset 1px 1px 0 #fff;
   background: var(--pn);
   color: var(--tx);
 }
@@ -70,11 +69,12 @@ body.ing main {
   height: 34px;
   line-height: 34px;
   text-align: center;
-  font: 600 1.1rem Sora,sans-serif;
+  font: 700 1.1rem var(--font);
   font-variant-numeric: tabular-nums;
-  background: var(--pn);
+  background: var(--in);
   border: 1px solid var(--ln);
-  border-radius: 10px;
+  border-top-color: #58554e;
+  border-left-color: #58554e;
 }
 .clk:empty {
   visibility: hidden;
@@ -168,15 +168,14 @@ svg.bd {
   touch-action: manipulation;
 }
 svg.bd .plate {
-  fill: #141836;
+  fill: var(--plate);
   stroke: var(--ln);
   stroke-width: 1;
-  rx: 14px;
 }
 svg.bd .c {
   fill: var(--cell);
-  stroke: #141836;
-  stroke-width: 2;
+  stroke: var(--cl);
+  stroke-width: 1.5;
   stroke-linejoin: miter;
 }
 svg.bd .c.v1 {
@@ -222,9 +221,6 @@ svg.bd .c.w {
     stroke-dashoffset: 1;
     animation: draw .5s .1s ease-out forwards;
   }
-  #ov .card {
-    animation: up .25s ease-out both;
-  }
 }
 @keyframes draw {
   from {
@@ -241,10 +237,8 @@ svg.bd .c.w {
   }
 }
 .gh {
-  font: 600 .75rem Sora,sans-serif;
+  font: 700 12px var(--font);
   color: var(--mu);
-  text-transform: uppercase;
-  letter-spacing: .12em;
   text-align: center;
 }
 .er,.eb {

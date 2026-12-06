@@ -1,6 +1,6 @@
 /* Home screen: game menu, self-playing demo board, live online count. */
 /* Live count from the server, or the connection state. */
-const refreshHome=()=>{const o=$('#onl');if(o)o.textContent=API.state=='ok'?Net.online+' players online':API.state=='offline'?'Offline mode':'Connecting…'};
+const refreshHome=()=>{const o=$('#onl');if(o)o.textContent=API.state=='ok'?Net.online+(Net.online==1?' player online':' players online'):API.state=='offline'?'Offline mode':'Connecting…'};
 let DM;
 /* Random moves on a small board, restarted after each win. */
 function demo(){
