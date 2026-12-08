@@ -17,8 +17,9 @@ const NOCONN = 'Could not open a live connection to the game server. Use "Test c
 const Net = {
   lobby: null, room: null, live: false, online: 0, rooms: [], queued: 0,
   searching: false, qAt: 0, rk: false,      // quick play
-  busy: false, joining: '', pend: '', sig: '',
-  tab: 'lobbies', dlg: false, sel: '',      // Multiplayer screen: current tab, Create Room dialog open, selected room in the list
+  busy: false, joining: '', pend: '', psig: '', lsig: '', paneRoom: '',
+  tab: 'lobbies', dlg: false, sel: '',      // Multiplayer screen: current tab, Create Room form open, selected room in the list
+  setOpen: false, note: '', code: '',                       // message shown in the right-hand panel after a failed join; code typed in Join by code
 
   /* Called once the server session is ready (at start-up, or after a retry). */
   start() {
@@ -50,14 +51,16 @@ const Net = {
     }
     else if (m.t === 'matched') { if (!this.searching) return; this.searching = false; this.join(m.code); }
   },
-  /* Repaints the Multiplayer screens, but only when something they show has changed (so buttons are not replaced under a tap). */
+  /* Repaints the Multiplayer screen, but only what changed (so buttons are not replaced under a tap):
+     a change of state (searching, joining, tab...) rebuilds the screen; new room/player numbers only update the list in place. */
   refresh(force) {
     refreshHome();
-    if (CUR === 'online') {
-      const k = [this.online, this.rooms.map(r => r.code + r.players + r.phase + r.spec).join(), this.queued, this.searching, this.live, !!this.lobby, this.busy, this.joining, API.ok, this.tab].join('|');
-      /* While the Create Room dialog is open, only an explicit change repaints (the dialog keeps its own values). */
-      if (force || (k !== this.sig && !this.dlg)) { this.sig = k; onl(); }
-    }
+    if (CUR !== 'online') return;
+    const pk = [this.searching, this.live, !!this.lobby, this.busy, this.joining, API.ok, this.tab, this.note].join('|');
+    const lk = [this.online, this.rooms.map(r => r.code + r.players + r.phase + r.spec).join(), this.queued].join('|');
+    /* While the Create Room form is open, only an explicit change rebuilds the screen (the form keeps its own values). */
+    if (force || (pk !== this.psig && !this.dlg)) { this.psig = pk; this.lsig = lk; onl(); }
+    else if (lk !== this.lsig) { this.lsig = lk; if (API.ok) mpLive(); }
   },
 
   send(o) { return !!(this.room && this.room.send(o)); },
@@ -66,7 +69,7 @@ const Net = {
   quick() {
     if (this.searching) return this.cancelQuick();
     if (!this.lobby || !this.live) return toast('Still connecting to the lobby. Try again in a moment.');
-    this.lobby.send({ t: 'quick', rk: this.rk && canRank() ? 1 : 0 });
+    this.note = ''; this.lobby.send({ t: 'quick', rk: this.rk && canRank() ? 1 : 0 });
     this.searching = true; this.qAt = Date.now(); this.refresh(true);
   },
   cancelQuick() { if (this.lobby) this.lobby.send({ t: 'cancel' }); this.searching = false; this.refresh(true); },
@@ -76,7 +79,7 @@ const Net = {
   async create(pub, o = {}) {
     if (this.busy || this.joining) return;
     if (this.searching) this.cancelQuick();
-    this.dlg = false; this.busy = true; this.refresh(true);
+    this.dlg = false; this.note = ''; this.busy = true; this.refresh(true);
     const d = typeof RC === 'object' ? RC : {};
     try {
       const j = await API.call('POST', '/api/rooms', { public: pub ? 1 : 0, rk: +(o.rk ?? d.rk ?? 0) ? 1 : 0, s: { n: o.n ?? d.n ?? 11, tm: o.tm ?? d.tm ?? 0, swp: o.swp ?? d.swp ?? 1 } });
@@ -91,6 +94,7 @@ const Net = {
     if (this.searching) this.cancelQuick();
     this.dlg = false; this.leave(true);
     this.joining = code; this.refresh(true);
+    this.note = '';
     this.jt = setTimeout(() => { if (this.joining === code) { this.leave(true); this.ended('The server did not answer in time. Please try again.'); } }, 25000);
     const s = this.room = new Sock('/ws/room/' + code, {
       msg: m => { if (this.room === s) this.roomMsg(m); },
@@ -102,15 +106,14 @@ const Net = {
       fail: () => { if (this.room !== s) return; this.room = null; this.ended(NOCONN); },
     }, 3);
   },
-  /* A room connection ended for good: tell the player why and bring them back to the Multiplayer menu. */
+  /* A room connection ended for good: tell the player why (toast, and a note in the right-hand panel) and show the Multiplayer menu. */
   ended(msg) {
-    clearTimeout(this.jt); this.joining = ''; RS = null;
-    const inRoom = CUR === 'room' || CUR === 'game';
-    toast(msg);
-    if (inRoom) { if (G && G.mode === 'online') G = null; closeResult(); show('online'); } else this.refresh(true);
+    clearTimeout(this.jt); this.joining = ''; RS = null; this.paneRoom = '';
+    this.note = msg; toast(msg);
+    if (CUR === 'game') { if (G && G.mode === 'online') G = null; closeResult(); show('online'); } else this.refresh(true);
   },
   leave(quiet) {
-    clearTimeout(this.jt); this.joining = '';
+    clearTimeout(this.jt); this.joining = ''; this.paneRoom = '';
     if (this.room) { if (!quiet) this.room.send({ t: 'leave' }); this.room.close(); this.room = null; }
     RS = null;
   },
@@ -124,7 +127,10 @@ const Net = {
     if (!RS) return;
     const { room: r, you } = RS;
     if (r.phase !== 'lobby') return syncGame(r, you);
-    if (CUR !== 'room') { if (G && G.mode === 'online') G = null; show('room'); } else paintRoom();
+    /* The room lives in the right-hand panel of the Multiplayer screen; only a started game takes over the whole screen. */
+    if (CUR !== 'online') { if (G && G.mode === 'online') G = null; this.paneRoom = r.code; show('online'); }
+    else if (this.paneRoom !== r.code) { this.paneRoom = r.code; onl(); }
+    else paintSide();
   },
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) Net.poke(); });

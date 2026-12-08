@@ -15,6 +15,14 @@ function startGame(c){
 /* Phones are happiest in landscape: ask for it, or just suggest it. */
 function portraitHint(){try{if(matchMedia('(orientation:portrait) and (max-width:700px)').matches){toast('Tip: turn your phone sideways for the best view');document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}}catch{}}
 
+/* Online games dock the room chat in the right-hand column when there is room for it (wide landscape screens);
+   on phones and small windows the chat stays a button that opens a drawer. Returns true when the chat is docked. */
+function placeChat(){
+  const inl=G.mode=='online'&&matchMedia('(min-width:900px) and (min-height:500px) and (orientation:landscape)').matches;
+  $('#s-game').classList.toggle('wchat',inl);
+  if(inl){const s=$('#gchat'),c=chatEl();if(c.parentNode!==s){s.append(c);c.querySelector('#chat').scrollTop=1e9}$('#gs').classList.remove('on');UN=0;$('#un').textContent=''}
+  return inl
+}
 function render(){
   $('#gb').innerHTML=svgBoard(G.n,G.cells,G.path,G.last,human());
   const svg=$('#gb svg');svg.style.setProperty('--turn',G.turn==1?'var(--r)':'var(--b)');svg.dataset.turn=G.over?0:G.turn; // board edge of the idle player fades
@@ -24,7 +32,7 @@ function render(){
   $('#status').textContent=G.over?`${G.names[G.over-1]} wins`:G.sw&&human()?'Swap available: take over the first move or play on.':`${G.names[G.turn-1]} to move`;
   if(G.mode=='online'&&G.oppOff&&!G.over)$('#status').textContent+=' (opponent disconnected)';
   if(G.tut&&!G.over&&human())$('#status').textContent=TUT[Math.min(G.mv.length>>1,3)];
-  $('#swb').hidden=!(G.sw&&human());$('#ub').hidden=G.mode=='online'||!!G.over;$('#cb').hidden=G.mode!='online';
+  $('#swb').hidden=!(G.sw&&human());$('#ub').hidden=G.mode=='online'||!!G.over;const inl=placeChat();$('#cb').hidden=G.mode!='online'||inl;
   $('#mvs').textContent=G.last>=0?`${G.cells[G.last]==1?'Red':'Blue'} ${String.fromCharCode(65+G.last%G.n)}${(G.last/G.n|0)+1}`:'';
   document.title=!G.over&&human()&&document.hidden?'● Your move · Hex':'Hex'
 }

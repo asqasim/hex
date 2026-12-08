@@ -27,7 +27,7 @@ function drawMsg(m, live) {
   if (!me) { A('Report', () => reportUser(m)); A('Mute', () => { muted.add(m.uid); toast(m.name + ' muted'); }); }
   d.onclick = () => d.classList.toggle('sel');
   box.append(d); box.scrollTop = 1e9;
-  if (live && !me && !$('#gs').classList.contains('on') && $('#s-game').classList.contains('on')) { UN++; $('#un').textContent = UN; }
+  if (live && !me && !$('#gs').classList.contains('on') && $('#s-game').classList.contains('on') && !$('#s-game').classList.contains('wchat')) { UN++; $('#un').textContent = UN; }
 }
 function reportUser(m) { API.call('POST', '/api/report', { target: m.uid, room: RS && RS.room.code, reason: 'chat' }).then(() => toast('Report sent. Thank you.')).catch(e => toast(e.message)); }
 function setRep(w, t) { reply = w + ': ' + t.slice(0, 60); $('#rep').innerHTML = '<span></span><button aria-label="Cancel reply">✕</button>'; $('#rep span').textContent = 'Replying to ' + reply; $('#rep button').onclick = () => { reply = null; $('#rep').innerHTML = ''; }; $('#msg').focus(); }

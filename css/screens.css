@@ -292,13 +292,13 @@
   margin: 0;
 }
 
-/* ---- Multiplayer: classic window with title bar, tabs, toolbar, list view and status bar ---- */
-.mp { max-width: 940px; margin: 0 auto; color: var(--tx); font-size: 13px; }
-.mp button, .mp-dlg button { min-height: 26px; padding: 0 12px; }
-.mp input[type=text], .mp input:not([type]), .mp select, .mp-dlg select { min-height: 26px; height: 26px; padding: 0 6px; }
-.mp label, .mp-dlg label { display: inline-flex; align-items: center; margin: 0; font-size: 13px; color: var(--tx); }
-.mp input[type=checkbox], .mp-dlg input[type=checkbox], .mp-dlg input[type=radio] { margin: 0 5px 0 0; }
-.mp .mu, .mp-dlg .mu { font-size: 12px; }
+/* ---- Multiplayer: classic window with title bar, tabs, list view and status bar. Lobbies = room list (left) + one action panel (right). ---- */
+.mp { max-width: 1200px; margin: 0 auto; color: var(--tx); font-size: 13px; }
+.mp button, .mp-form button { min-height: 26px; padding: 0 12px; }
+.mp input[type=text], .mp input:not([type]), .mp select, .mp-form select { min-height: 26px; height: 26px; padding: 0 6px; }
+.mp label, .mp-form label { display: inline-flex; align-items: center; margin: 0; font-size: 13px; color: var(--tx); }
+.mp input[type=checkbox], .mp-form input[type=checkbox], .mp-form input[type=radio] { margin: 0 5px 0 0; }
+.mp .mu, .mp-form .mu { font-size: 12px; }
 .mp-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 8px; background: var(--hi); color: var(--hit); border: 1px solid #17365f; font-size: 13px; }
 .mp-title .mu { color: #cfdcf0; }
 .mp-tabs { display: flex; gap: 2px; margin-top: 6px; padding-left: 4px; }
@@ -307,12 +307,9 @@
 .mp-tabs button.on { background: var(--pn); color: var(--tx); font-weight: 700; height: 27px; border-bottom: 1px solid var(--pn); position: relative; }
 .mp-panel { background: var(--pn); border: 1px solid var(--ln); padding: 6px; }
 .mp-pad { padding: 6px; }
-.mp-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--ln2); }
-.mp-bar .sp { flex: 1; }
-.mp-bar input#code { width: 150px; flex: none; }
 .mp-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; padding: 4px 8px; background: #fff8d6; border: 1px solid #b9a24a; color: #2b2400; }
 .mp-msg span:first-child { flex: 1; }
-.mp-list { border: 1px solid var(--ln); border-top-color: #58554e; border-left-color: #58554e; background: var(--in); max-height: min(50vh, 400px); overflow: auto; }
+.mp-list { border: 1px solid var(--ln); border-top-color: #58554e; border-left-color: #58554e; background: var(--in); height: min(68vh, 560px); min-height: 260px; overflow: auto; }
 .mp-list table { width: 100%; border-collapse: collapse; margin: 0; }
 .mp-list th { position: sticky; top: 0; z-index: 1; text-align: left; font-weight: 700; padding: 3px 8px; color: var(--tx); background: var(--pn); border: 0; border-bottom: 1px solid var(--ln); border-right: 1px solid var(--ln2); box-shadow: inset 1px 1px 0 #fff; white-space: nowrap; }
 .mp-list th.mp-act { text-align: right; padding: 1px 4px; border-right: 0; }
@@ -326,15 +323,13 @@
 .mp-list .mp-empty { padding: 16px 8px; color: var(--mu); white-space: normal; text-align: center; }
 .mp-sub { display: flex; gap: 4px; margin-bottom: 6px; }
 .mp-sub button.on { background: var(--hi); color: var(--hit); border-color: #17365f; box-shadow: inset 1px 1px 0 #17365f; font-weight: 700; }
-.mp fieldset, .mp-dlg fieldset { margin: 0 0 8px; padding: 6px 10px 8px; border: 1px solid var(--ln); box-shadow: 1px 1px 0 #fff, inset 1px 1px 0 #fff; }
-.mp legend, .mp-dlg legend { padding: 0 4px; color: var(--tx); font-size: 13px; }
+.mp fieldset, .mp-form fieldset { margin: 0 0 8px; padding: 6px 10px 8px; border: 1px solid var(--ln); box-shadow: 1px 1px 0 #fff, inset 1px 1px 0 #fff; }
+.mp legend, .mp-form legend { padding: 0 4px; color: var(--tx); font-size: 13px; }
 .mp fieldset p, .mp fieldset ol { margin: 4px 0 8px; }
 .mp fieldset ol { padding-left: 20px; }
 .mp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 3px 8px; font-size: 12px; color: var(--mu); background: var(--pn2); border: 1px solid var(--ln); border-top: 0; }
 .mp-diag { margin-top: 6px; padding: 6px 8px; font-size: 12px; background: var(--in); border: 1px solid var(--ln); }
 .mp-diag:empty { display: none; }
-.mp-ov { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(0,0,0,.35); }
-.mp-dlg { width: 400px; max-width: 100%; max-height: 100%; overflow: auto; background: var(--pn); border: 1px solid #17365f; box-shadow: 4px 4px 0 rgba(0,0,0,.35), inset 1px 1px 0 #fff; font-size: 13px; color: var(--tx); }
 .mp-dt { display: flex; justify-content: space-between; align-items: center; padding: 3px 4px 3px 8px; background: var(--hi); color: var(--hit); }
 .mp-dt .x { width: 22px; min-height: 18px; height: 18px; padding: 0; line-height: 1; font-size: 14px; color: var(--tx); }
 .mp-db { padding: 10px 10px 2px; }
@@ -346,13 +341,41 @@
 .mp-df button { min-width: 80px; }
 @media (max-width: 640px) {
   .mp .hm { display: none; }
-  .mp-bar .sp { display: none; }
-  .mp-bar input#code { flex: 1; width: auto; min-width: 0; }
   .mp-fr { flex-wrap: wrap; }
 }
 @media (pointer: coarse) {
-  .mp button, .mp-dlg button, .mp input:not([type=checkbox]), .mp select, .mp-dlg select { min-height: 36px; height: 36px; }
+  .mp button, .mp-form button, .mp input:not([type=checkbox]), .mp select, .mp-form select { min-height: 36px; height: 36px; }
   .mp-tabs button { height: 34px; min-height: 34px; } .mp-tabs button.on { height: 37px; }
   .mp-list td { padding-top: 7px; padding-bottom: 7px; }
   .mp-list td.mp-act button, .mp-list th.mp-act button { height: 30px; min-height: 30px; }
+}
+
+/* Lobbies: the room list on the left; on the right the one panel that holds Create / Quick Play / Join by code and then your room and its chat */
+.mp-split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 6px; align-items: start; }
+.mp-main { min-width: 0; }
+.mp-side { min-width: 0; padding: 6px; background: var(--pn); border: 1px solid var(--ln); box-shadow: inset 1px 1px 0 #fff; }
+.mp-side > fieldset:last-child { margin-bottom: 0; }
+.mp-side fieldset > button { width: 100%; }
+.mp-side fieldset .stack2 button { width: 100%; }
+.mp-side .mp-fr { margin: 2px 0 0; }
+.mp-side .mp-fr input#code { flex: 1; min-width: 0; }
+.mp-side .mp-msg { margin-bottom: 8px; }
+.mp-side .mp-form { border: 0; box-shadow: none; }
+.mp-side .mp-form .mp-db { padding: 8px 0 0; }
+.mp-side .mp-form .mp-df { padding: 4px 0 0; }
+.mp-side .mp-dt { padding: 3px 8px; }
+.mp-side .rh { margin-bottom: 8px; gap: 4px; }
+.mp-side .rh h3 { margin: 0 auto 0 0; font-size: 14px; }
+.mp-side .slots { margin-bottom: 6px; gap: 6px; }
+.mp-side .slot { padding: .5rem; }
+.mp-side .mp-ra { margin: 6px 0 8px; }
+.mp-side details.card { margin-bottom: 8px; padding: .6rem; }
+.mp-side .chatc { height: 250px; margin: 0; }
+.mp-side summary { margin-bottom: 0; }
+.mp-side details[open] > summary { margin-bottom: .4rem; }
+.mp-side summary .mu { font-weight: 400; margin-left: .4rem; }
+@media (max-width: 860px) {
+  .mp-split { grid-template-columns: 1fr; }
+  .mp-side { order: -1; }
+  .mp-list { height: min(50vh, 400px); }
 }

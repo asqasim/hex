@@ -250,3 +250,11 @@ svg[data-turn="1"] .eb {
 svg[data-turn="2"] .er {
   opacity: .25;
 }
+
+/* Online game on a wide screen: the room chat is docked in the right-hand column, under the players and controls */
+#gchat { display: none; }
+#s-game.wchat { grid-template-columns: minmax(0,1fr) 320px; }
+.wchat .gside { justify-content: flex-start; }
+.wchat .gst { min-height: 44px; }
+.wchat #gchat { display: flex; flex: 1; min-height: 0; }
+.wchat #gchat .chatc { flex: 1; height: auto; margin: 0; }

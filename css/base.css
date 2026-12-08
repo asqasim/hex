@@ -88,3 +88,6 @@ main {
   grid-template-columns: 1fr 1fr;
   gap: .8rem;
 }
+main:has(#s-online.on) {
+  max-width: 1240px;
+}
