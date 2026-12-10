@@ -26,14 +26,19 @@ function placeChat(){
 function render(){
   $('#gb').innerHTML=svgBoard(G.n,G.cells,G.path,G.last,human());
   const svg=$('#gb svg');svg.style.setProperty('--turn',G.turn==1?'var(--r)':'var(--b)');svg.dataset.turn=G.over?0:G.turn; // board edge of the idle player fades
+  const on=G.mode=='online',mine=human()&&!G.over;
+  $('#gh').innerHTML=`<b>Game ${SESS.n+(G.over?0:1)}</b><span>${G.n} × ${G.n}${G.time?' · '+G.time+'s timer':''}${on?' · online':''}</span>`;
+  [1,2].forEach(p=>{const e=$('#pl'+p),c=p==1?'--r':'--b',act=!G.over&&G.turn==p;e.classList.toggle('on',act);e.style.setProperty('--c','var('+c+')');
+    e.innerHTML=`<span class="dot" style="background:var(${c})"></span><span class="pn"><b></b><small></small></span><span class="tm"></span><svg class="sc" viewBox="0 0 40 46"><polygon points="20,3 37,12.5 37,33.5 20,43 3,33.5 3,12.5" fill="var(${c})"/><text x="20" y="29" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Segoe UI,Arial,sans-serif">${SESS.w[idn(p)]}</text></svg>`;
+    e.querySelector('b').textContent=G.names[p-1];
+    e.querySelector('small').textContent=!on?'':G.me==p?'You':G.me&&G.oppOff?'Disconnected':G.me?'':p==1?'Red':'Blue'});
   clk();
-  $('#gh').textContent='Game '+(SESS.n+(G.over?0:1))+(G.mode=='online'?' · online':'');
-  [1,2].forEach(p=>{const e=$('#pl'+p),c=p==1?'--r':'--b';e.innerHTML=`<span class="dot" style="background:var(${c})"></span><b></b><svg class="sc" viewBox="0 0 40 46"><polygon points="20,3 37,12.5 37,33.5 20,43 3,33.5 3,12.5" fill="var(${c})"/><text x="20" y="29" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Segoe UI,Arial,sans-serif">${SESS.w[idn(p)]}</text></svg>`;e.querySelector('b').textContent=G.names[p-1]});
-  $('#status').textContent=G.over?`${G.names[G.over-1]} wins`:G.sw&&human()?'Swap available: take over the first move or play on.':`${G.names[G.turn-1]} to move`;
-  if(G.mode=='online'&&G.oppOff&&!G.over)$('#status').textContent+=' (opponent disconnected)';
-  if(G.tut&&!G.over&&human())$('#status').textContent=TUT[Math.min(G.mv.length>>1,3)];
-  $('#swb').hidden=!(G.sw&&human());$('#ub').hidden=G.mode=='online'||!!G.over;const inl=placeChat();$('#cb').hidden=G.mode!='online'||inl;
-  $('#mvs').textContent=G.last>=0?`${G.cells[G.last]==1?'Red':'Blue'} ${String.fromCharCode(65+G.last%G.n)}${(G.last/G.n|0)+1}`:'';
+  const gst=$('.gst');gst.classList.toggle('mine',mine);gst.classList.toggle('done',!!G.over);gst.style.setProperty('--c',G.over?'var(--hi)':G.turn==1?'var(--r)':'var(--b)');
+  $('#status').textContent=G.over?`${G.names[G.over-1]} wins`:G.sw&&mine?'Swap available: take over the first move or play on.':on&&G.me?(mine?'Your move':`Waiting for ${G.names[G.turn-1]}`):`${G.names[G.turn-1]} to move`;
+  if(on&&G.oppOff&&!G.over)$('#status').textContent+=' (opponent disconnected)';
+  if(G.tut&&!G.over&&mine)$('#status').textContent=TUT[Math.min(G.mv.length>>1,3)];
+  $('#swb').hidden=!(G.sw&&mine);$('#ub').hidden=on||!!G.over;const inl=placeChat();$('#cb').hidden=!on||inl;$('#rsb').hidden=!on||!!G.over||!G.me;
+  $('#mvs').textContent=G.last>=0?`Last move: ${G.cells[G.last]==1?'Red':'Blue'} ${String.fromCharCode(65+G.last%G.n)}${(G.last/G.n|0)+1}`:'No moves yet';
   document.title=!G.over&&human()&&document.hidden?'● Your move · Hex':'Hex'
 }
 document.addEventListener('click',e=>{const t=e.target;if(!G||!t.dataset||t.dataset.i==null||!$('#s-game').classList.contains('on')||!human())return;place(+t.dataset.i)});
@@ -61,7 +66,7 @@ function rematch(){if(G.mode=='online'){if(RS&&RS.room.seats.every(s=>s&&s.onlin
 function tut(){mode='ai';startGame({mode:'ai',n:7,time:0,swap:false,lvl:0,ai:2,names:[S.name,'Coach'],tut:1})}
 
 function tick(){if(G&&G.mode=='online'){if(!G.over&&G.time&&G.left>0&&$('#s-game').classList.contains('on')){G.left--;clk()}return}if(!G||G.over||!G.time||!$('#s-game').classList.contains('on')||!human())return;if(--G.left<=0)return end(3-G.turn);clk()}
-function clk(){$('#clk').textContent=G.time&&!G.over?G.left+'s':''}
+function clk(){[1,2].forEach(p=>{const t=$('#pl'+p+' .tm');if(!t)return;const a=!!G.time&&!G.over&&G.turn==p;t.textContent=a?G.left+'s':'';t.classList.toggle('low',a&&G.left<=10)})}
 function undo(){if(G.over||G.mode=='online'||!G.mv.length)return;let k=G.mv.length-1;if(G.ai&&k>0&&rpl(G.mv,k,G.n).turn==G.ai)k--;G.mv=G.mv.slice(0,k);const s=rpl(G.mv,k,G.n);G.cells=s.cells;G.turn=s.turn;G.last=s.last;G.sw=G.swap&&k==1;G.left=G.time;render();aiMove()}
 function gmenu(){$('#gm').classList.toggle('on')}
 function leave(){if(G&&G.mode=='online'){if(!G.over&&!confirm('Leave this game? You will lose it.'))return;Net.leave()}$('#gs').classList.remove('on');$('#gm').classList.remove('on');show('home')}

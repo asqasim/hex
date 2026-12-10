@@ -125,25 +125,39 @@ function searchPane() {
   const late = Date.now() - Net.qAt >= 20000;
   return `<fieldset><legend>Quick Play</legend><p><b>Finding a player…</b></p><p class="mu" id="qel">${qTxt()}</p><button onclick="Net.cancelQuick()">Stop searching</button></fieldset>${late ? `<fieldset><legend>No opponent yet</legend><p class="mu">You can keep waiting, or:</p><div class="stack2"><button onclick="mpForm(true,1)">Open a public room…</button><button onclick="setup('ai')">Play the computer</button></div></fieldset>` : ''}`;
 }
-const seatCard = (s, color) => `<div class="slot"><span class="pav2">${s ? avSvg(s.av) : '?'}</span><b>${s ? esc(s.name) : 'Waiting…'}</b><span class="mu">${dt(color == 'Red' ? '--r' : '--b')}${color}${s && s.kind != 'guest' ? ' · ' + s.rating : ''}</span><span class="rdy">${s ? (s.online ? (s.ready ? 'Ready' : 'Not ready') : 'Disconnected') : ''}</span></div>`;
+/* One player row: avatar, name, colour, and a clear state chip (Host / Ready / Not ready / Offline). An empty seat invites someone in. */
+function seatRow(s, color, i, host) {
+  if (!s) return `<div class="seat empty"><span class="pav2">?</span><span class="sn"><b>Waiting for an opponent<i class="dots" aria-hidden="true"></i></b><small>${dt(color == 'Red' ? '--r' : '--b')}${color}</small></span></div>`;
+  const st = i === 0 ? ['Host', 'host'] : !s.online ? ['Offline', 'off'] : s.ready ? ['✓ Ready', 'rd'] : ['Not ready', 'nr'];
+  return `<div class="seat ${st[1]}"><span class="pav2">${avSvg(s.av)}</span><span class="sn"><b>${esc(s.name)}</b><small>${dt(color == 'Red' ? '--r' : '--b')}${color}${s.kind != 'guest' ? ' · ' + s.rating : ''}</small></span><span class="chip ${st[1]}">${st[0]}</span>${host && i === 1 ? `<button class="x" title="Remove ${esc(s.name)} from the room" aria-label="Remove ${esc(s.name)}" onclick="Net.send({t:'kick'})">×</button>` : ''}</div>`;
+}
 function setRoom(k, v) {
   const r = RS.room, s = { ...r.s }; let pub = r.public, rk = r.rk;
   if (k == 'pub') pub = v; else if (k == 'rk') rk = v; else s[k] = v;
   Net.send({ t: 'settings', s, public: pub, rk });
 }
-/* Your room: players, ready/start, rules and the chat. Stays in the right-hand panel, also while someone joins. */
+/* Your room, packed into one column: players, one primary action, every rule visible at once, then the chat. */
 function roomPane() {
-  const { room: r, you } = RS, host = you.seat === 0, me = r.seats[you.seat];
-  const bothGoogle = r.seats[1] && r.seats.every(s => s.kind != 'guest');
-  const settings = host ? `${fr('Board', stp('setRoom', r.s, 'n', SIZES, v => v + ' × ' + v))}${fr('Turn timer', stp('setRoom', r.s, 'tm', TIMES, tf))}${fr('Visibility', seg('setRoom', { pub: r.public }, 'pub', [[0, 'Private'], [1, 'Public']]))}${bothGoogle ? fr('Mode', seg('setRoom', { rk: r.rk }, 'rk', [[0, 'Casual'], [1, 'Ranked']])) : '<span class="mu">Ranked games need two signed-in players.</span>'}<label><input type="checkbox" ${r.s.swp ? 'checked' : ''} onchange="setRoom('swp',+this.checked)"> Swap rule</label>`
-    : `<p>${r.s.n} × ${r.s.n} · ${tmTxt(r.s.tm)} · swap ${r.s.swp ? 'on' : 'off'} · ${r.rk ? 'ranked' : 'casual'} · ${r.public ? 'public' : 'private'}</p>`;
-  const guestReady = r.seats[1] && r.seats[1].ready && r.seats[1].online, hint = host ? (!r.seats[1] ? 'Waiting for an opponent. Share the code or invite link.' : !r.seats[1].online ? r.seats[1].name + ' lost connection…' : !r.seats[1].ready ? 'Waiting for ' + r.seats[1].name + ' to press Ready.' : 'Ready to start.') : (me ? (me.ready ? 'Waiting for the host to start…' : 'Press Ready when you are.') : 'You are watching this room.');
-  const action = host ? `<button class="p big" onclick="Net.send({t:'start'})" ${guestReady ? '' : 'disabled'}>Start game</button>` : me ? `<button class="p big" onclick="Net.send({t:'ready',v:${!me.ready}})">${me.ready ? 'Not ready' : "I'm ready"}</button>` : '';
-  return `<div class="rh"><h3>${host ? 'Your room' : 'Room'}</h3><button class="pill" onclick="copyCode()" title="Copy the room code">${r.code} · copy</button><span class="pill">${r.public ? 'Public' : 'Private'}</span><span class="pill">${r.spec} watching</span></div>
-    <div class="slots">${seatCard(r.seats[0], 'Red')}${seatCard(r.seats[1], 'Blue')}</div>
-    <p class="mu">${hint}</p>
-    <div class="row mp-ra">${action}<button onclick="shareRoom()">Invite</button>${host && r.seats[1] ? `<button class="danger" onclick="Net.send({t:'kick'})">Remove ${esc(r.seats[1].name)}</button>` : ''}<button onclick="roomLeave()">${host ? 'Close room' : 'Leave room'}</button></div>
-    <details class="card" ${Net.setOpen ? 'open' : ''} ontoggle="Net.setOpen=this.open"><summary>Game settings <span class="mu">${r.s.n} × ${r.s.n} · ${tmTxt(r.s.tm)} · swap ${r.s.swp ? 'on' : 'off'}</span></summary>${settings}</details>
+  const { room: r, you } = RS, host = you.seat === 0, me = r.seats[you.seat], o = r.seats[1];
+  const bothGoogle = o && r.seats.every(x => x.kind != 'guest'), waiting = !o;
+  const opts = (list, cur, fmt) => list.map(v => `<option value="${v}" ${v == cur ? 'selected' : ''}>${fmt(v)}</option>`).join('');
+  const rules = host ? `<div class="rs">
+      <label class="rf"><span>Board size</span><select onchange="setRoom('n',+this.value)">${opts(SIZES, r.s.n, v => v + ' × ' + v)}</select></label>
+      <label class="rf"><span>Turn timer</span><select onchange="setRoom('tm',+this.value)">${opts(TIMES, r.s.tm, tf)}</select></label>
+      <div class="rf"><span>Visibility</span>${seg('setRoom', { pub: r.public }, 'pub', [[0, 'Private'], [1, 'Public']])}</div>
+      <label class="rf"><span>Mode</span><select ${bothGoogle ? '' : 'disabled title="Ranked games need two signed-in players"'} onchange="setRoom('rk',+this.value)"><option value="0">Casual</option><option value="1" ${r.rk ? 'selected' : ''}>Ranked</option></select></label>
+      <label class="rf chk"><input type="checkbox" ${r.s.swp ? 'checked' : ''} onchange="setRoom('swp',+this.checked)"> Swap rule: the second player may swap after the first move</label>
+    </div>`
+    : `<div class="chips"><span class="chip">${r.s.n} × ${r.s.n}</span><span class="chip">${tmTxt(r.s.tm)}</span><span class="chip">Swap ${r.s.swp ? 'on' : 'off'}</span><span class="chip">${r.rk ? 'Ranked' : 'Casual'}</span><span class="chip">${r.public ? 'Public' : 'Private'}</span></div>`;
+  const ready = o && o.ready && o.online;
+  const hint = host ? (waiting ? 'Start unlocks when an opponent joins and is ready.' : !o.online ? o.name + ' lost connection…' : !o.ready ? 'Waiting for ' + o.name + ' to press Ready.' : 'Both players are ready.') : me ? (me.ready ? 'Waiting for the host to start…' : 'Press Ready when you are.') : 'You are watching this room.';
+  const main = host ? `<button class="p big" onclick="Net.send({t:'start'})" ${ready ? '' : 'disabled'}>Start game</button>` : me ? `<button class="p big" onclick="Net.send({t:'ready',v:${!me.ready}})">${me.ready ? 'Not ready' : "I'm ready"}</button>` : '';
+  return `<div class="rh"><b class="rt">${host ? 'Your room' : 'Room'}</b><span class="chip">${r.public ? 'Public' : 'Private'}</span><span class="chip">${r.spec} watching</span>${waiting ? '' : `<button class="pill" onclick="copyCode()" title="Copy the room code">${r.code} · copy</button>`}</div>
+    <div class="seats">${seatRow(r.seats[0], 'Red', 0, host)}${seatRow(o, 'Blue', 1, host)}</div>
+    ${waiting ? `<div class="share"><span class="mu">Room code</span><b>${r.code}</b><div class="row"><button onclick="copyCode()">Copy code</button><button class="p" onclick="shareRoom()">Copy invite link</button></div></div>` : ''}
+    <div class="ra">${main}<button onclick="roomLeave()">${host ? 'Close room' : 'Leave room'}</button></div>
+    <p class="hint">${hint}</p>
+    <div class="rst">Game rules</div>${rules}
     <div id="cslot"></div>`;
 }
 function sideInner() {

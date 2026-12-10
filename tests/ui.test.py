@@ -131,7 +131,7 @@ with sync_playwright() as p:
     Bp.wait_for_function(f"Net.rooms.some(r => r.code === '{mine}')", timeout=8000)
     join_by_code(Bp, mine); Bp.wait_for_function("RS && RS.you.seat === 1", timeout=8000)
     A.wait_for_function("RS.room.seats[1]", timeout=5000)
-    check("when someone joins, the host stays in the same panel", A.evaluate("CUR") == "online" and "Remove" in A.inner_text("#mp-side"))
+    check("when someone joins, the host stays in the same panel", A.evaluate("CUR") == "online" and A.locator("#mp-side .seat .x").count() == 1)
     check("join by code stays in the panel too", Bp.evaluate("CUR") == "online" and mine in Bp.inner_text("#mp-side"))
     Bp.fill("#msg", "hello"); Bp.keyboard.press("Enter"); A.wait_for_selector("#mp-side .b:has-text('hello')", timeout=5000)
     check("players chat inside the room panel", True)

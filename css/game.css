@@ -251,10 +251,32 @@ svg[data-turn="2"] .er {
   opacity: .25;
 }
 
+/* Game side column: players (active one highlighted, with its clock), one status bar, actions, chat */
+.gside .gbar [hidden] { display: none; }
+.gh { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; font: 400 12px var(--font); color: var(--mu); text-align: left; }
+.gh b { color: var(--tx); font-size: 13px; }
+.pl { height: 56px; padding: 0 0 0 .6rem; gap: .6rem; border-left: 4px solid var(--ln2); }
+.pl.on { background: #fff; border-left-color: var(--c); }
+.pl .pn { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.pl .pn b { flex: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl .pn small { min-height: 14px; font-size: 11px; color: var(--mu); }
+.pl .tm { min-width: 2.6rem; text-align: right; font: 700 1.1rem var(--font); font-variant-numeric: tabular-nums; }
+.pl .tm.low { color: var(--r); }
+.pl .tm:empty { display: none; }
+.gst { min-height: 0; padding: .5rem .7rem; background: var(--pn); border: 1px solid var(--ln); border-left: 4px solid var(--c, var(--ln)); box-shadow: inset 1px 1px 0 #fff; }
+.gst.mine { background: var(--c); border-color: var(--c); color: #fff; }
+.gst.mine .mu { color: #ffffffcc; }
+.gst.done { border-left-color: var(--hi); }
+#status { font-weight: 700; }
+#mvs { font-size: 12px; }
+#rsb { flex: 1.3; }
+.gbar button { height: 40px; }
+#swb { height: 40px; }
 /* Online game on a wide screen: the room chat is docked in the right-hand column, under the players and controls */
 #gchat { display: none; }
 #s-game.wchat { grid-template-columns: minmax(0,1fr) 320px; }
 .wchat .gside { justify-content: flex-start; }
-.wchat .gst { min-height: 44px; }
 .wchat #gchat { display: flex; flex: 1; min-height: 0; }
 .wchat #gchat .chatc { flex: 1; height: auto; margin: 0; }
+.wchat #swb[hidden] { display: none; }
+.pl .sc { margin: 0 6px 0 0; width: 36px; height: 42px; }

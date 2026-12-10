@@ -33,10 +33,10 @@
       <div class="gh" id="gh"></div>
       <div class="pl" id="pl1"></div>
       <div class="pl" id="pl2"></div>
-      <div id="clk" class="clk"></div>
       <div class="gst"><span id="status"></span><span class="mu" id="mvs"></span></div>
       <button id="swb" class="p" onclick="swap()">Swap sides</button>
       <div class="gbar">
+        <button id="rsb" class="danger" onclick="(S.cr===false||confirm('Resign this game?'))&&resign()">Resign</button>
         <button onclick="gmenu()" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <button id="ub" onclick="undo()" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
         <button id="cb" onclick="sheet()" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6A8 8 0 1 1 21 12z"/></svg><b id="un"></b></button>
