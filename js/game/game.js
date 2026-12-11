@@ -29,7 +29,7 @@ function render(){
   const on=G.mode=='online',mine=human()&&!G.over;
   $('#gh').innerHTML=`<b>Game ${SESS.n+(G.over?0:1)}</b><span>${G.n} × ${G.n}${G.time?' · '+G.time+'s timer':''}${on?' · online':''}</span>`;
   [1,2].forEach(p=>{const e=$('#pl'+p),c=p==1?'--r':'--b',act=!G.over&&G.turn==p;e.classList.toggle('on',act);e.style.setProperty('--c','var('+c+')');
-    e.innerHTML=`<span class="dot" style="background:var(${c})"></span><span class="pn"><b></b><small></small></span><span class="tm"></span><svg class="sc" viewBox="0 0 40 46"><polygon points="20,3 37,12.5 37,33.5 20,43 3,33.5 3,12.5" fill="var(${c})"/><text x="20" y="29" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Segoe UI,Arial,sans-serif">${SESS.w[idn(p)]}</text></svg>`;
+    e.innerHTML=`<span class="dot" style="background:var(${c})"></span><span class="pn"><b></b><small></small></span><span class="tm"></span><span class="sc">${SESS.w[idn(p)]}</span>`;
     e.querySelector('b').textContent=G.names[p-1];
     e.querySelector('small').textContent=!on?'':G.me==p?'You':G.me&&G.oppOff?'Disconnected':G.me?'':p==1?'Red':'Blue'});
   clk();
@@ -72,3 +72,9 @@ function gmenu(){$('#gm').classList.toggle('on')}
 function leave(){if(G&&G.mode=='online'){if(!G.over&&!confirm('Leave this game? You will lose it.'))return;Net.leave()}$('#gs').classList.remove('on');$('#gm').classList.remove('on');show('home')}
 addEventListener('visibilitychange',()=>{if(!document.hidden)document.title='Hex'});
 addEventListener('resize',()=>{if(G&&$('#s-game').classList.contains('on'))render()});
+
+/* A translucent piece follows the pointer over the empty cells you may play. */
+(()=>{const gb=$('#gb'),off=g=>g&&g.setAttribute('display','none');
+gb.addEventListener('mousemove',e=>{const g=gb.querySelector('.ghost');if(!g)return;const t=e.target;
+  if(G&&t.dataset&&t.dataset.i!=null&&!G.cells[+t.dataset.i]&&human()){g.setAttribute('href','img/puck-'+(G.turn==1?'r':'b')+'.png');g.setAttribute('x',(+t.dataset.x-PUCK/2).toFixed(1));g.setAttribute('y',(+t.dataset.y-PUCK/2).toFixed(1));g.removeAttribute('display')}else off(g)});
+gb.addEventListener('mouseleave',()=>off(gb.querySelector('.ghost')))})();

@@ -1,18 +1,5 @@
-/* Inline SVG icons (hexagon badges for the menu, small glyphs for buttons) and the avatar faces. */
-const K='#2a2a2a',hx=(f,g)=>`<svg class="hx" viewBox="0 0 40 46" aria-hidden="true"><polygon points="20,3 37,12.5 37,33.5 20,43 3,33.5 3,12.5" fill="${f}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>${g}</svg>`,g24=p=>`<svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const I={pp:hx('#fff',`<circle cx="15" cy="23" r="6" fill="#ff4d6d" stroke="${K}" stroke-width="2.5"/><circle cx="25" cy="23" r="6" fill="#2fb4ff" stroke="${K}" stroke-width="2.5"/>`),
-cpu:hx('#fff',`<path d="M20 16v-4" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="11" r="2" fill="#ff4d6d" stroke="${K}" stroke-width="1.5"/><rect x="11" y="16" width="18" height="14" rx="4" fill="#7fd4ff" stroke="${K}" stroke-width="2.5"/><circle cx="16.5" cy="23" r="2.2" fill="${K}"/><circle cx="23.5" cy="23" r="2.2" fill="${K}"/>`),
-globe:hx('#fff',`<circle cx="20" cy="23" r="9" fill="#3ddc97" stroke="${K}" stroke-width="2.5"/><ellipse cx="20" cy="23" rx="4" ry="9" fill="none" stroke="${K}" stroke-width="2"/><path d="M11 23h18" stroke="${K}" stroke-width="2"/>`),
-help:hx('#fff',`<text x="20" y="31" text-anchor="middle" font-size="22" fill="${K}" font-family="Segoe UI,Arial,sans-serif">?</text>`),
-gear:hx('#fff',`<circle cx="20" cy="23" r="8" fill="none" stroke="${K}" stroke-width="5" stroke-dasharray="3.9 3.9"/><circle cx="20" cy="23" r="6.5" fill="#c8b6ff" stroke="${K}" stroke-width="2.5"/><circle cx="20" cy="23" r="2.2" fill="${K}"/>`),
-exit:hx('#fff',`<rect x="11" y="13" width="12" height="20" rx="2" fill="#ffd23f" stroke="${K}" stroke-width="2.5"/><path d="M22 23h9m-3-3l3 3-3 3" stroke="${K}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
-bolt:g24('<path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="none"/>'),plus:g24('<path d="M12 5v14M5 12h14"/>'),
-users:g24('<circle cx="9" cy="8" r="3.2" fill="none"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6z" fill="none"/><circle cx="17" cy="9" r="2.6" fill="none"/><path d="M16 14.5c3 0 5 2 5 5.5h-4"/>'),
-chat:g24('<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none"/><circle cx="9" cy="11" r="1.2" fill="currentColor"/><circle cx="15" cy="11" r="1.2" fill="currentColor"/>'),
-cup:g24('<path d="M7 4h10v6a5 5 0 0 1-10 0z" fill="none"/><path d="M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4M12 15v4M8 21h8"/>'),
-pen:g24('<path d="M4 20l1-5L16 4l4 4L9 19z" fill="none"/><path d="M14 6l4 4"/>'),
-star:g24('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="none"/>'),star0:g24('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>')};
-I.send=g24('<path d="M3 11l18-8-8 18-2-8z" fill="none"/>');
-
-/* Eight hexagon avatars: ids 'a0' to 'a7'. */
-const AVB=['#e3c766','#dba0aa','#9bc9a6','#9cc3df','#b9aedb','#e0ab7a','#d49090','#b2d28f'],avSvg=id=>{const i=(+String(id).slice(1)||0)%8,E=[`<circle cx="14" cy="20" r="2.6" fill="${K}"/><circle cx="26" cy="20" r="2.6" fill="${K}"/>`,`<path d="M11 21h6M23 21h6" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/>`,`<circle cx="14" cy="20" r="2.6" fill="${K}"/><path d="M23 20h6" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/>`,`<path d="M11 18l6 3M29 18l-6 3" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/>`][i%4],M=i<4?`<path d="M14 28q6 5 12 0" fill="none" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/>`:`<path d="M14 27q6 9 12 0z" fill="${K}"/>`;return hx(AVB[i],E+M)};
+/* The few glyphs the interface needs (all plain strokes), and the avatar plates: a coloured square with the player's initial. */
+const g24=p=>`<svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I={send:g24('<path d="M3 11l18-8-8 18-2-8z"/>')};
+const AVB=['#8c6a4a','#5f7f6b','#6a7f9a','#8a6a86','#9a7a45','#6b6f78','#9a5b57','#5b8a8a'];
+const avSvg=(id,name)=>{const i=(+String(id).slice(1)||0)%8;return`<span class="av" style="--a:${AVB[i]}">${esc((String(name||S.name||'?').trim()[0]||'?').toUpperCase())}</span>`};

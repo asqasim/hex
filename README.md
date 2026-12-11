@@ -54,3 +54,6 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
 
 Each update ships as a zip containing only the changed files, laid out from the project root.
 Extract it over the project folder and overwrite.
+
+## Art
+The board, table and pieces are rendered rasters in `img/` (regenerate with `python tools/make-assets.py`). Fonts in `fonts/` are Barlow (SIL OFL).

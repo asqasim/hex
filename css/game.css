@@ -1,4 +1,4 @@
-/* Game screen layout and the board. */
+/* Game screen: the board fills the table; a narrow column holds players, status, actions and (online) chat. */
 #un {
   position: absolute;
   top: 2px;
@@ -7,6 +7,7 @@
   color: #fff;
   padding: 0 .3rem;
   font-size: 11px;
+  border-radius: 2px;
 }
 #un:empty {
   display: none;
@@ -25,9 +26,9 @@ body.ing main {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0,1fr) 230px;
-  gap: .8rem;
-  padding: max(.6rem,env(safe-area-inset-top)) max(.8rem,env(safe-area-inset-right)) max(.6rem,env(safe-area-inset-bottom)) max(.8rem,env(safe-area-inset-left));
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 1rem;
+  padding: max(.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 #gb {
   min-width: 0;
@@ -37,122 +38,164 @@ body.ing main {
 #gb svg.bd {
   width: 100%;
   height: 100%;
+  filter: drop-shadow(0 20px 30px #000c);
+}
+.gside {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  justify-content: center;
+  min-height: 0;
+}
+.gh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 2px;
+  font-size: 12px;
+  color: var(--mu);
+}
+.gh b {
+  color: var(--tx);
+  font-size: 13px;
 }
 .pl {
   display: flex;
   align-items: center;
-  gap: .7rem;
-  height: 48px;
-  padding: 0 0 0 .8rem;
-  border: 1px solid var(--ln);
-  box-shadow: inset 1px 1px 0 #fff;
+  gap: .6rem;
+  height: 56px;
+  padding: 0 .6rem;
   background: var(--pn);
+  border: 1px solid var(--ln2);
+  border-left: 4px solid var(--ln2);
+  border-radius: var(--rad);
   color: var(--tx);
 }
-.pl b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.pl .sc { width: 40px; height: 46px; margin: 0 -8px 0 auto; flex: none; }
-.gside {
-  display: flex;
-  flex-direction: column;
-  gap: .6rem;
-  justify-content: center;
-  min-height: 0;
+.pl.on {
+  background: #2b2f36;
+  border-color: var(--ln);
+  border-left-color: var(--c);
 }
-.dot {
-  width: 16px;
-  height: 18px;
-  flex: none;
-  border: 0;
-  clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+.pl .pn {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.25;
 }
-.clk {
-  height: 34px;
-  line-height: 34px;
-  text-align: center;
-  font: 700 1.1rem var(--font);
+.pl .pn b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl .pn small {
+  min-height: 14px;
+  font-size: 11px;
+  color: var(--mu);
+}
+.pl .tm {
+  min-width: 2.6rem;
+  text-align: right;
+  font: 600 1.3rem var(--fc);
   font-variant-numeric: tabular-nums;
-  background: var(--in);
-  border: 1px solid var(--ln);
-  border-top-color: #58554e;
-  border-left-color: #58554e;
 }
-.clk:empty {
-  visibility: hidden;
+.pl .tm.low {
+  color: var(--bad);
+}
+.pl .tm:empty {
+  display: none;
+}
+.pl .sc {
+  min-width: 1.2rem;
+  text-align: right;
+  font: 600 1.5rem var(--fc);
+  color: var(--mu);
 }
 .gst {
-  min-height: 60px;
-  font-size: .92rem;
+  padding: .5rem .7rem;
+  background: var(--pn);
+  border: 1px solid var(--ln2);
+  border-left: 4px solid var(--c, var(--ln));
+  border-radius: var(--rad);
+}
+.gst.mine {
+  background: var(--c);
+  border-color: var(--c);
+  color: #fff;
+}
+.gst.mine .mu {
+  color: #ffffffcc;
+}
+.gst.done {
+  border-left-color: var(--hi);
 }
 #status {
   display: block;
-  font-weight: 500;
+  font-weight: 600;
 }
 #mvs {
   display: block;
+  font-size: 12px;
 }
 .gside [hidden] {
   display: block;
   visibility: hidden;
 }
-.gside #cb[hidden] {
+.gside .gbar [hidden], .gside #cb[hidden], #swb[hidden] {
   display: none;
 }
 #swb {
-  height: 44px;
+  height: 38px;
 }
 .gbar {
   display: flex;
-  gap: .5rem;
+  gap: .4rem;
 }
 .gbar button {
   flex: 1;
-  height: 46px;
+  height: 38px;
   padding: 0;
   display: grid;
   place-items: center;
   position: relative;
 }
+#rsb {
+  flex: 1.3;
+}
 .gbar svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   stroke: currentColor;
   fill: none;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-@media(max-height:480px) {
+@media (max-height: 480px) {
   #s-game.on {
-    grid-template-columns: minmax(0,1fr) 200px;
+    grid-template-columns: minmax(0, 1fr) 210px;
   }
   .pl {
-    height: 44px;
+    height: 46px;
   }
-  .gst {
-    min-height: 48px;
-  }
-  .gbar button,#swb {
-    height: 40px;
-  }
-  .clk {
-    height: 28px;
-    line-height: 28px;
+  .gbar button, #swb {
+    height: 34px;
   }
 }
-@media(orientation:portrait) and (min-width:701px) {
+@media (orientation: portrait) and (min-width: 701px) {
   #s-game.on {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0,1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
   .gside {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-  .clk,.gst,#swb,.gbar {
-    grid-column: 1/-1;
+  .gst, #swb, .gbar, .gh {
+    grid-column: 1 / -1;
   }
 }
-@media(orientation:portrait) and (max-width:700px) {
+@media (orientation: portrait) and (max-width: 700px) {
   body.ing #s-game.on {
     inset: auto;
     top: 0;
@@ -163,59 +206,106 @@ body.ing main {
     transform: rotate(90deg);
   }
 }
+
+/* The board: wood surface (raster), carved hex cells, lacquer pieces (raster) */
 svg.bd {
   display: block;
   touch-action: manipulation;
 }
-svg.bd .plate {
-  fill: var(--plate);
-  stroke: var(--ln);
+svg.bd .frame {
+  fill: none;
+  stroke: #24160a;
+  stroke-width: 3;
+}
+svg.bd .frame2 {
+  fill: none;
+  stroke: #fff3d6;
+  stroke-opacity: .35;
   stroke-width: 1;
 }
-svg.bd .c {
-  fill: var(--cell);
-  stroke: var(--cl);
-  stroke-width: 1.5;
-  stroke-linejoin: miter;
-}
-svg.bd .c.v1 {
-  fill: var(--r);
-}
-svg.bd .c.v2 {
-  fill: var(--b);
-}
-svg.act .c:not(.v1):not(.v2):hover {
-  fill: color-mix(in srgb,var(--turn,#fff) 38%,var(--cell));
-  cursor: pointer;
-}
-.er,.eb {
+svg.bd .cg {
   fill: none;
-  stroke-width: 5;
-  stroke-linecap: round;
+  stroke: #fff1d2;
+  stroke-opacity: .5;
+  stroke-width: .9;
+}
+svg.bd .c {
+  fill: #5a3714;
+  fill-opacity: .13;
+  stroke: #4a2d10;
+  stroke-opacity: .7;
+  stroke-width: 1.1;
   stroke-linejoin: round;
 }
+svg.act .c:not(.v1):not(.v2) {
+  cursor: pointer;
+}
+svg.bd .c.v1, svg.bd .c.v2 {
+  fill-opacity: 0;
+}
+.es, .er, .eb {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.es {
+  stroke: #1d1005;
+  stroke-opacity: .5;
+  stroke-width: 7;
+}
 .er {
-  stroke: var(--r);
+  stroke: #a8332d;
+  stroke-width: 4.6;
 }
 .eb {
-  stroke: var(--b);
+  stroke: #2d63a3;
+  stroke-width: 4.6;
 }
-.won .c:not(.w) {
-  opacity: .4;
-}
-svg.bd .c.w {
+.el {
+  fill: none;
   stroke: #fff;
-  stroke-width: 2.5;
+  stroke-opacity: .28;
+  stroke-width: .9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.pc, .ghost {
+  pointer-events: none;
+}
+.ghost {
+  opacity: .5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pc.lm {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: drop .18s ease-out;
+  }
+}
+@keyframes drop {
+  from {
+    transform: scale(1.22);
+    opacity: .5;
+  }
+}
+.won .pc:not(.w) {
+  opacity: .5;
+}
+.pc.w {
+  filter: drop-shadow(0 0 2.5px #fff6dc);
 }
 .wl {
   fill: none;
-  stroke: #fff;
-  stroke-width: 3;
+  stroke: #fff6dc;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: .85;
+  opacity: .9;
+  pointer-events: none;
 }
-@media(prefers-reduced-motion:no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .wl {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
@@ -230,53 +320,19 @@ svg.bd .c.w {
     stroke-dashoffset: 0;
   }
 }
-@keyframes up {
-  from {
-    transform: translateY(24px);
-    opacity: 0;
-  }
-}
-.gh {
-  font: 700 12px var(--font);
-  color: var(--mu);
-  text-align: center;
-}
-.er,.eb {
-  transition: opacity .25s;
-}
 svg[data-turn="1"] .eb {
-  opacity: .25;
+  opacity: .75;
 }
 svg[data-turn="2"] .er {
-  opacity: .25;
+  opacity: .75;
+}
+.er, .eb {
+  transition: opacity .25s;
 }
 
-/* Game side column: players (active one highlighted, with its clock), one status bar, actions, chat */
-.gside .gbar [hidden] { display: none; }
-.gh { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; font: 400 12px var(--font); color: var(--mu); text-align: left; }
-.gh b { color: var(--tx); font-size: 13px; }
-.pl { height: 56px; padding: 0 0 0 .6rem; gap: .6rem; border-left: 4px solid var(--ln2); }
-.pl.on { background: #fff; border-left-color: var(--c); }
-.pl .pn { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
-.pl .pn b { flex: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl .pn small { min-height: 14px; font-size: 11px; color: var(--mu); }
-.pl .tm { min-width: 2.6rem; text-align: right; font: 700 1.1rem var(--font); font-variant-numeric: tabular-nums; }
-.pl .tm.low { color: var(--r); }
-.pl .tm:empty { display: none; }
-.gst { min-height: 0; padding: .5rem .7rem; background: var(--pn); border: 1px solid var(--ln); border-left: 4px solid var(--c, var(--ln)); box-shadow: inset 1px 1px 0 #fff; }
-.gst.mine { background: var(--c); border-color: var(--c); color: #fff; }
-.gst.mine .mu { color: #ffffffcc; }
-.gst.done { border-left-color: var(--hi); }
-#status { font-weight: 700; }
-#mvs { font-size: 12px; }
-#rsb { flex: 1.3; }
-.gbar button { height: 40px; }
-#swb { height: 40px; }
-/* Online game on a wide screen: the room chat is docked in the right-hand column, under the players and controls */
+/* Online game on a wide screen: the room chat is docked in the right-hand column */
 #gchat { display: none; }
-#s-game.wchat { grid-template-columns: minmax(0,1fr) 320px; }
+#s-game.wchat { grid-template-columns: minmax(0, 1fr) 320px; }
 .wchat .gside { justify-content: flex-start; }
 .wchat #gchat { display: flex; flex: 1; min-height: 0; }
 .wchat #gchat .chatc { flex: 1; height: auto; margin: 0; }
-.wchat #swb[hidden] { display: none; }
-.pl .sc { margin: 0 6px 0 0; width: 36px; height: 42px; }

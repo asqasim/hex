@@ -16,15 +16,15 @@ def new_page(br, errs, name):
 def boot(pg):
     pg.goto(B); pg.wait_for_function("API.ok === true && Net.live === true", timeout=15000)
 def goto_online(pg):
-    pg.evaluate("show('online')"); pg.wait_for_selector("text=Create Room")
+    pg.evaluate("show('online')"); pg.wait_for_selector("text=Create room")
 def create_room(pg, pub, n=None, tm=None, swp=None):
     """Create Room... -> dialog -> choose rules -> Create"""
-    pg.get_by_role("button", name="Create Room…").click(); pg.wait_for_selector(".mp-form")
-    pg.locator('.mp-form input[name=rcv]').nth(0 if pub else 1).check()
+    pg.get_by_role("button", name=re.compile("Create room", re.I)).click(); pg.wait_for_selector(".mp-form")
+    pg.locator('.mp-form .seg button').nth(0 if pub else 1).click()
     if n is not None: pg.select_option("#rc-n", str(n))
     if tm is not None: pg.select_option("#rc-tm", str(tm))
     if swp is not None: pg.locator("#rc-sw").set_checked(bool(swp))
-    pg.locator(".mp-form button.p").click()
+    pg.locator(".mp-form .mp-df button.p").click()
 def join_by_code(pg, code):
     pg.fill("#code", code); pg.locator('#mp-side button:text-is("Join")').click()
 
@@ -36,8 +36,8 @@ with sync_playwright() as p:
     ca, A = new_page(br, errs, "A"); cb, Bp = new_page(br, errs, "B")
     boot(A); boot(Bp); goto_online(A); goto_online(Bp)
     check("Lobbies is the first tab and is open by default", A.evaluate("Net.tab") == "lobbies" and A.locator(".mp-tabs button.on").inner_text().startswith("Lobbies"))
-    check("tabs are Lobbies, Friends and Leaderboard", [t.strip().split(" ")[0] for t in A.locator(".mp-tabs button").all_inner_texts()] == ["Lobbies", "Friends", "Leaderboard"])
-    A.get_by_role("button", name="Create Room…").click(); A.wait_for_selector(".mp-form")
+    check("tabs are Lobbies and Leaderboard", [t.strip().split(" ")[0] for t in A.locator(".mp-tabs button").all_inner_texts()] == ["Lobbies", "Leaderboard"])
+    A.get_by_role("button", name=re.compile("Create room", re.I)).click(); A.wait_for_selector(".mp-form")
     check("Create Room opens the settings form in the right-hand panel and creates nothing yet", A.evaluate("!Net.busy && !Net.room && !Net.joining"))
     A.keyboard.press("Escape"); A.wait_for_selector(".mp-form", state="detached", timeout=3000)
     check("Escape closes the form without creating a room", A.evaluate("!Net.busy && !Net.room && !Net.joining && CUR === 'online'"))
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     A.wait_for_selector("#ov.on", timeout=5000); Bp.wait_for_selector("#ov.on", timeout=5000)
     check("winner sees 'You won'", "You won" in A.inner_text("#ot")); check("loser sees 'You lost'", "You lost" in Bp.inner_text("#ot"))
     A.get_by_role("button", name="Rematch").click(); Bp.get_by_role("button", name="Rematch").click()
-    A.wait_for_function("G.gid === 2 && !G.over", timeout=8000)
+    A.wait_for_function("G.gid === 2 && !G.over", timeout=8000); Bp.wait_for_function("G.gid === 2 && !G.over", timeout=8000)
     check("rematch starts game 2 with sides swapped", A.evaluate("G.me") == 2 and Bp.evaluate("G.me") == 1)
     ca.close(); cb.close()
 
@@ -124,7 +124,7 @@ with sync_playwright() as p:
     ca, A = new_page(br, errs, "A"); cb, Bp = new_page(br, errs, "B"); cc, Cp = new_page(br, errs, "C")
     boot(A); boot(Bp); boot(Cp); goto_online(A); goto_online(Bp); goto_online(Cp)
     create_room(Cp, pub=1); Cp.wait_for_function("RS && RS.room.code"); other = Cp.evaluate("RS.room.code")
-    check("menu in the right-hand panel offers Create Room, Quick Play and Join by code", all(t in A.inner_text("#mp-side") for t in ["Create Room…", "Quick Play", "Join by code"]))
+    check("menu in the right-hand panel offers Create Room, Quick Play and Join by code", all(t in A.inner_text("#mp-side") for t in ["Create room", "Quick Play", "Join by code"]))
     check("the right-hand panel sits to the right of the room list", A.evaluate("document.querySelector('#mp-side').getBoundingClientRect().left > document.querySelector('.mp-list').getBoundingClientRect().right - 2"))
     create_room(A, pub=1); A.wait_for_function("RS && RS.room.code"); mine = A.evaluate("RS.room.code")
     check("a created room stays on the Multiplayer screen, list still visible", A.evaluate("CUR") == "online" and A.locator(".mp-list").is_visible() and mine in A.inner_text("#mp-side"))
@@ -139,11 +139,11 @@ with sync_playwright() as p:
     check("clicking another room in the list closes yours and moves you there", A.evaluate("CUR") == "online")
     A.get_by_role("button", name=re.compile("Leave room|Close room")).click(); A.wait_for_selector("#mp-side >> text=Join by code")
     check("leaving a room returns the panel to the menu", A.evaluate("!RS && CUR === 'online'"))
-    A.get_by_role("button", name="Create Room…").click(); A.wait_for_selector(".mp-form")
-    check("Create Room asks for public/private and the rules before creating anything", A.locator(".mp-form input[name=rcv]").count() == 2 and A.locator("#rc-n").count() == 1 and A.evaluate("!Net.room && !Net.busy"))
+    A.get_by_role("button", name=re.compile("Create room", re.I)).click(); A.wait_for_selector(".mp-form")
+    check("Create Room asks for public/private and the rules before creating anything", A.locator(".mp-form .seg button").count() == 2 and A.locator("#rc-n").count() == 1 and A.evaluate("!Net.room && !Net.busy"))
     A.get_by_role("button", name="Cancel").click()
     Bp.get_by_role("button", name=re.compile("Leave room|Close room")).click(); Bp.wait_for_selector("#code")
-    A.get_by_role("button", name="Create Room…").click(); A.wait_for_selector(".mp-form"); A.locator(".mp-form button.p").click(); A.wait_for_function("RS && RS.room.code", timeout=8000)
+    A.get_by_role("button", name=re.compile("Create room", re.I)).click(); A.wait_for_selector(".mp-form"); A.locator(".mp-form .mp-df button.p").click(); A.wait_for_function("RS && RS.room.code", timeout=8000)
     join_by_code(Bp, A.evaluate("RS.room.code")); Bp.get_by_role("button", name="I'm ready").click()
     A.wait_for_function("RS.room.seats[1] && RS.room.seats[1].ready", timeout=8000); A.locator("button:has-text('Start game')").click()
     A.wait_for_function("CUR === 'game'", timeout=8000); Bp.wait_for_function("CUR === 'game'", timeout=8000)
@@ -154,11 +154,9 @@ with sync_playwright() as p:
 
     # ---- the other tabs ----
     ca, A = new_page(br, errs, "A"); boot(A); goto_online(A)
-    A.get_by_role("tab", name="Friends").click(); A.wait_for_selector("text=Play with a friend now")
-    check("Friends tab explains how to play with a friend", "not available yet" in A.inner_text(".mp-panel"))
     A.get_by_role("tab", name="Leaderboard").click(); A.wait_for_selector("#mlb tr", timeout=8000)
     check("Leaderboard tab loads inside Multiplayer", A.evaluate("Net.tab") == "board" and A.locator("#mlt button").count() >= 2)
-    A.get_by_role("tab", name=re.compile("Lobbies")).click(); A.wait_for_selector("text=Create Room")
+    A.get_by_role("tab", name=re.compile("Lobbies")).click(); A.wait_for_selector("text=Create room")
     check("Lobbies tab comes back", A.locator(".mp-list").count() == 1)
     ca.close()
 
@@ -199,7 +197,7 @@ with sync_playwright() as p:
     pg.wait_for_function("document.querySelector('#toast').textContent.includes('live connection')", timeout=40000)
     check("when nothing can connect the player gets a clear message", pg.evaluate("CUR") == "online" and not pg.evaluate("Net.joining"))
     pg.locator(".mp-foot a", has_text="Test connection").click(); pg.wait_for_selector("text=blocking live connections", timeout=25000)
-    check("connection test explains it", "❌" in pg.inner_text("#diag"))
+    check("connection test explains it", "Failed" in pg.inner_text("#diag"))
     ctx.close()
 
     # ---- server unreachable at start-up, then it comes back ----
@@ -210,7 +208,7 @@ with sync_playwright() as p:
     check("offline modes still work", pg.evaluate("(()=>{setup('ai');return CUR})()") == "setup")
     pg.evaluate("show('online')"); ctx.unroute("**/api/**"); pg.get_by_role("button", name="Try again").click()
     pg.wait_for_function("API.ok === true && Net.live === true", timeout=15000)
-    check("'Try again' recovers without reloading", pg.get_by_role("button", name="Create Room…").count() == 1)
+    check("'Try again' recovers without reloading", pg.get_by_role("button", name=re.compile("Create room", re.I)).count() == 1)
     ctx.close()
 
     br.close()

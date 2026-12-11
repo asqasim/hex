@@ -1,43 +1,55 @@
-/* Design tokens, reset, typography and page shell.
-   Look: classic desktop software. Flat gray window surfaces, white input and list areas, one blue for selection and
-   default actions, square corners, 1 px borders, system fonts. Player colours (red and blue) are the only bright colours. */
+/* Design tokens, fonts, reset and page shell.
+   The game is the subject: a dark table, quiet graphite panels, one brass accent for actions.
+   The only saturated colours are the two players' (red and blue). Small radius, 1 px lines, compact type. */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(../fonts/barlow-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(../fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
 :root {
-  --bg: #d4d0c8;       /* page background */
-  --pn: #ece9e2;       /* window and panel surface */
-  --pn2: #dedad1;      /* title bars, header rows, pressed surfaces */
-  --in: #fff;          /* input fields and lists */
-  --ln: #8a867d;       /* borders */
-  --ln2: #bbb7ad;      /* light separators */
-  --tx: #141414;
-  --mu: #57544e;
-  --hi: #2a5ba6;       /* selection and default action */
-  --hit: #fff;         /* text on --hi */
-  --lk: #1a4f9c;       /* links */
-  --ac: var(--hi);
-  --r: #c0282d;        /* red player */
-  --b: #1e5db3;        /* blue player */
-  --cell: #f1e8c9;     /* board cell */
-  --plate: #c9c1a2;    /* board backdrop */
-  --cl: #6f6850;       /* board lines */
-  --dk: #fff;
-  --font: "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+  color-scheme: dark;
+  --stage: #17191c;    /* table */
+  --pn: #202328;       /* panels */
+  --pn2: #2a2e34;     /* buttons, headers, raised surfaces */
+  --in: #131518;       /* inputs and lists */
+  --ln: #3c4048;       /* borders */
+  --ln2: #2c2f35;      /* hairlines */
+  --tx: #e7e4dd;
+  --mu: #9b9ea5;
+  --hi: #c9a063;       /* the one accent: primary actions, selection */
+  --hit: #1c1508;      /* text on --hi */
+  --lk: #d8b274;
+  --r: #b83a34;        /* red player */
+  --b: #3270b4;        /* blue player */
+  --ok: #7db487;
+  --warn: #d9a441;
+  --bad: #e07a76;
+  --rad: 3px;
+  --font: Barlow, "Segoe UI", system-ui, sans-serif;
+  --fc: "Barlow Condensed", Barlow, "Arial Narrow", sans-serif;
 }
-html,body {
+html, body {
   margin: 0;
 }
 body {
-  background: var(--bg);
+  background: var(--stage) url(../img/stage.jpg);
   color: var(--tx);
   font: 400 14px/1.4 var(--font);
   min-height: 100dvh;
 }
-h1,h2,h3 {
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 80% 70% at 50% 42%, #ffffff0d, transparent 70%), radial-gradient(ellipse at 50% 50%, transparent 55%, #00000066);
+  pointer-events: none;
+}
+h1, h2, h3 {
   font-family: var(--font);
-  font-weight: 700;
+  font-weight: 600;
   margin: 0 0 .5em;
 }
 .mu {
@@ -46,8 +58,8 @@ h1,h2,h3 {
 }
 label {
   display: block;
-  color: var(--tx);
-  font-size: 13px;
+  color: var(--mu);
+  font-size: 12px;
   margin: .7rem 0 .25rem;
 }
 hr {
@@ -61,10 +73,10 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: max(.5rem,env(safe-area-inset-top)) .8rem .2rem;
+  padding: max(.6rem, env(safe-area-inset-top)) 1rem .2rem;
 }
 .rb {
-  width: 36px;
+  width: 34px;
   padding: 0;
   font-size: 1.3rem;
   line-height: 1;
@@ -72,7 +84,10 @@ header {
 main {
   max-width: 1000px;
   margin: 0 auto;
-  padding: .4rem .8rem 2rem;
+  padding: .6rem 1rem 2rem;
+}
+main:has(#s-online.on) {
+  max-width: 1240px;
 }
 .scr {
   display: none;
@@ -88,6 +103,14 @@ main {
   grid-template-columns: 1fr 1fr;
   gap: .8rem;
 }
-main:has(#s-online.on) {
-  max-width: 1240px;
+@media (max-width: 700px) {
+  .g2 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
