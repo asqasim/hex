@@ -37,7 +37,7 @@ function render(){
   $('#status').textContent=G.over?`${G.names[G.over-1]} wins`:G.sw&&mine?'Swap available: take over the first move or play on.':on&&G.me?(mine?'Your move':`Waiting for ${G.names[G.turn-1]}`):`${G.names[G.turn-1]} to move`;
   if(on&&G.oppOff&&!G.over)$('#status').textContent+=' (opponent disconnected)';
   if(G.tut&&!G.over&&mine)$('#status').textContent=TUT[Math.min(G.mv.length>>1,3)];
-  $('#swb').hidden=!(G.sw&&mine);$('#ub').hidden=on||!!G.over;const inl=placeChat();$('#cb').hidden=!on||inl;$('#rsb').hidden=!on||!!G.over||!G.me;
+  $('#swb').hidden=!(G.sw&&mine);$('#ub').hidden=on||!!G.over;const inl=placeChat();$('#cb').hidden=!on||inl;$('#rsb').hidden=!on||!!G.over||!G.me;$('#rb').hidden=!on;
   $('#mvs').textContent=G.last>=0?`Last move: ${G.cells[G.last]==1?'Red':'Blue'} ${String.fromCharCode(65+G.last%G.n)}${(G.last/G.n|0)+1}`:'No moves yet';
   document.title=!G.over&&human()&&document.hidden?'● Your move · Hex':'Hex'
 }

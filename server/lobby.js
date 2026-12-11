@@ -3,7 +3,7 @@
 
    The lobby is only a directory. A room's own object is the source of truth: a listing here can be stale for a
    moment, so joining always goes to the room itself and createRoom (api.js) revives a room whose listing outlived it. */
-import { json, roomCode, reject, bye, ms } from './util.js';
+import { json, roomCode, rnd, reject, bye, ms } from './util.js';
 import { VSock, pollTtl } from './vsock.js';
 
 const MAX_ROOMS = 60, MAX_SOCKETS = 300, PER_IP = 40, DAILY_GAMES = 3000, STALE = 2 * 36e5, QUEUE_MS = 120e3;
@@ -68,14 +68,16 @@ export class Lobby {
   }
   sweepV() { const now = Date.now(), ttl = pollTtl(this.env); for (const vs of [...this.v.values()]) if (now - vs.last > ttl) { this.v.delete(vs.sid); vs.readyState = 3; } }
 
+  /* A code that no open room uses (checked against every room, public or private). */
+  freshCode() { let c; do c = roomCode(); while (this.rooms[c]); return c; }
   /* A player asked for a new room. One open room per host; capacity limits protect the free plan. */
   async create(b) {
     const ex = Object.values(this.rooms).find(r => r.uid === b.host.uid);
     if (ex) return json({ code: ex.code, existing: true });
     if (Object.keys(this.rooms).length >= MAX_ROOMS || this.count() >= DAILY_GAMES)
       return json({ error: 'busy', message: 'Servers are busy right now. Try again soon, or play offline.' }, 503);
-    const code = roomCode();
-    this.rooms[code] = { code, uid: b.host.uid, host: b.host.name, public: +b.public, phase: 'lobby', n: b.s.n, tm: b.s.tm, swp: b.s.swp, rk: +b.rk, players: 1, spec: 0, ts: Date.now() };
+    const code = this.freshCode(), lid = rnd(8);
+    this.rooms[code] = { code, lid, uid: b.host.uid, host: b.host.name, public: +b.public, phase: 'lobby', n: b.s.n, tm: b.s.tm, swp: b.s.swp, rk: +b.rk, players: 1, spec: 0, ts: Date.now() };
     await this.persist(); await this.dirty();
     return json({ code });
   }
@@ -91,9 +93,11 @@ export class Lobby {
 
   /* Every public room, waiting ones first (newest first), then games in progress that can be watched. */
   view() {
-    const rooms = Object.values(this.rooms).filter(r => r.public && !(r.phase === 'lobby' && r.away))     // a waiting room whose host has dropped is hidden until they return
+    /* Public and private rooms are both listed. A private room is listed without its code: the row only carries an opaque
+       id, so joining it takes the 6-character code from the host. Quick-match rooms (unl) are never listed. */
+    const rooms = Object.values(this.rooms).filter(r => !r.unl && r.lid && !(r.phase === 'lobby' && r.away))     // a waiting room whose host has dropped is hidden until they return
       .sort((a, b) => (a.phase === 'lobby' && a.players < 2 ? 0 : 1) - (b.phase === 'lobby' && b.players < 2 ? 0 : 1) || b.ts - a.ts).slice(0, 40)
-      .map(r => ({ code: r.code, host: r.host, n: r.n, tm: r.tm, swp: r.swp, rk: r.rk, players: r.players, phase: r.phase, spec: r.spec || 0 }));
+      .map(r => ({ id: r.lid, ...(r.public ? { code: r.code } : { priv: 1 }), host: r.host, n: r.n, tm: r.tm, swp: r.swp, rk: r.rk, players: r.players, phase: r.phase, spec: r.spec || 0 }));
     return { t: 'lobby', online: this.users().size, rooms, queued: this.socks().filter(w => this.att(w).q).length };
   }
   broadcast() { const m = JSON.stringify(this.view()); for (const w of this.socks()) { try { w.send(m); } catch { } } }
@@ -119,9 +123,9 @@ export class Lobby {
   }
   /* Opens the game room for a pair and tells both players. Returns false (and leaves both queued) if the room fails. */
   async pair(A, B, now) {
-    const code = roomCode(), rk = A.a.q.rk;
+    const code = this.freshCode(), rk = A.a.q.rk;
     const strip = a => ({ uid: a.uid, name: a.name, av: a.av, rating: a.rating, kind: a.kind });
-    this.rooms[code] = { code, uid: A.a.uid, host: A.a.name, public: 0, phase: 'lobby', ...QUICK, rk, players: 2, spec: 0, ts: now };
+    this.rooms[code] = { code, uid: A.a.uid, host: A.a.name, public: 0, unl: 1, phase: 'lobby', ...QUICK, rk, players: 2, spec: 0, ts: now };
     try {
       const r = await this.env.ROOM.get(this.env.ROOM.idFromName(code)).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code, host: strip(A.a), guest: strip(B.a), public: 0, rk, auto: 1, s: QUICK }) });
       if (!r.ok) throw new Error('status ' + r.status);

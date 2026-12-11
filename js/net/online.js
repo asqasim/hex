@@ -19,7 +19,7 @@ const Net = {
   searching: false, qAt: 0, rk: false,      // quick play
   busy: false, joining: '', pend: '', psig: '', lsig: '', paneRoom: '',
   tab: 'lobbies', dlg: false, sel: '',      // Multiplayer screen: current tab, Create Room form open, selected room in the list
-  setOpen: false, note: '', code: '',                       // message shown in the right-hand panel after a failed join; code typed in Join by code
+  setOpen: false, rdOpen: false, ask: '', note: '', code: '',                       // message shown in the right-hand panel after a failed join; code typed in Join by code
 
   /* Called once the server session is ready (at start-up, or after a retry). */
   start() {
@@ -55,6 +55,7 @@ const Net = {
      a change of state (searching, joining, tab...) rebuilds the screen; new room/player numbers only update the list in place. */
   refresh(force) {
     refreshHome();
+    if (this.rdOpen) drawRooms();
     if (CUR !== 'online') return;
     const pk = [this.searching, this.live, !!this.lobby, this.busy, this.joining, API.ok, this.tab, this.note].join('|');
     const lk = [this.online, this.rooms.map(r => r.code + r.players + r.phase + r.spec).join(), this.queued].join('|');

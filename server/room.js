@@ -264,7 +264,7 @@ export class Room {
     g.delta = [dr, -dr]; red.rating = Math.max(100, red.rating + dr); blue.rating = Math.max(100, blue.rating - dr);
     const upd = (uid, won, d) => q(this.env, 'UPDATE users SET games=games+1,wins=wins+?1,streak=CASE WHEN ?1=1 THEN streak+1 ELSE 0 END,best_streak=MAX(best_streak,CASE WHEN ?1=1 THEN streak+1 ELSE 0 END),rating=MAX(100,rating+?2),seen=?3 WHERE id=?4', won, d, now, uid);
     await this.env.DB.batch([
-      q(this.env, 'INSERT INTO games(id,ts,n,red,blue,winner,ranked,moves,secs) VALUES(?,?,?,?,?,?,?,?,?)', r.code.slice(4) + '-' + r.gn + rnd(3), now, r.s.n, red.uid, blue.uid, w, ranked, g.mv.join(','), Math.round((now - (g.t0 || now)) / 1000)),
+      q(this.env, 'INSERT INTO games(id,ts,n,red,blue,winner,ranked,moves,secs) VALUES(?,?,?,?,?,?,?,?,?)', r.code + '-' + r.gn + rnd(3), now, r.s.n, red.uid, blue.uid, w, ranked, g.mv.join(','), Math.round((now - (g.t0 || now)) / 1000)),
       upd(red.uid, w === 1 ? 1 : 0, dr), upd(blue.uid, w === 2 ? 1 : 0, -dr),
     ]);
   }

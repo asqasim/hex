@@ -97,14 +97,14 @@ await test('refusals arrive as readable close codes', async () => {
   const p = await Player.make('p');
   const bad = p.open('/ws/lobby', 'not-a-token'); await until(() => bad.closed, 3000, 'bad token'); eq(bad.closed.code, 4401, 'bad token code');
   const none = p.open('/ws/lobby', null); await until(() => none.closed, 3000, 'no token'); eq(none.closed.code, 4401, 'no token code');
-  const nr = p.open('/ws/room/HEX-AAAA-AAAA'); await until(() => nr.closed, 3000, 'no room'); eq(nr.closed.code, 4404, 'missing room code');
+  const nr = p.open('/ws/room/AAAAAA'); await until(() => nr.closed, 3000, 'no room'); eq(nr.closed.code, 4404, 'missing room code');
   const bc = p.open('/ws/room/garbage'); await until(() => bc.closed, 3000, 'bad code'); eq(bc.closed.code, 4404, 'bad code');
 });
 
 await test('create room requires sign-in and returns a joinable code', async () => {
   eq((await http('POST', '/api/rooms', { public: 0, s: {} })).status, 401, 'anonymous create');
   const a = await Player.make('A'); const r = await a.create(); eq(r.status, 200, 'status');
-  if (!/^HEX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(r.code)) throw new Error('bad code ' + r.code);
+  if (!/^[A-Z0-9]{6}$/.test(r.code)) throw new Error('bad code ' + r.code);
   const ca = await a.join(r.code); eq(ca.you().seat, 0, 'host seat'); eq(ca.room().phase, 'lobby', 'phase'); a.closeAll();
 });
 
@@ -159,7 +159,9 @@ await test('public room stays in the lobby list with its player and watcher coun
   const listed = () => { const m = [...lob.msgs].reverse().find(x => x.t === 'lobby'); return m && m.rooms.some(r => r.code === code); };
   await until(listed, 6000, 'room listed'); eq(listed(), true, 'listed');
   const priv = await (await Player.make('P')).create({ n: 7, tm: 0, swp: 0 }, 0);
-  await sleep(2000); const last = [...lob.msgs].reverse().find(x => x.t === 'lobby'); eq(last.rooms.some(r => r.code === priv.code), false, 'private never listed');
+  await sleep(2000); const last = [...lob.msgs].reverse().find(x => x.t === 'lobby');
+  const pe = last.rooms.find(r => r.priv); eq(!!pe, true, 'private room is listed'); eq(pe.code, undefined, 'a private listing carries no code');
+  eq(JSON.stringify(lob.msgs).includes(priv.code), false, 'the private code never appears in the lobby feed'); eq(/^[A-Z0-9]{6}$/.test(priv.code), true, '6-character code');
   const entry = () => { const m = [...lob.msgs].reverse().find(x => x.t === 'lobby'); return m && m.rooms.find(r => r.code === code); };
   eq(entry().players, 1, 'one player while waiting'); eq(entry().phase, 'lobby', 'waiting phase');
   const b = await Bp.join(code); await until(() => entry() && entry().players === 2, 6000, 'listing shows both players'); eq(entry().n, 9, 'board size shown');
@@ -263,7 +265,7 @@ console.log('\n  HTTP fallback (for networks that block WebSockets)');
 await test('fallback echo needs no sign-in', async () => { const r = await http('POST', '/rt/ping', {}); eq(r.ok, 1, 'ping'); });
 await test('fallback refusals are readable too', async () => {
   const none = new PollSock(null, '/ws/lobby'); await until(() => none.closed, 3000, 'no token'); eq(none.closed.code, 4401, 'no token'); none.stop();
-  const p = await Player.make('p'); const nr = p.openPoll('/ws/room/HEX-AAAA-AAAA'); await until(() => nr.closed, 3000, 'no room'); eq(nr.closed.code, 4404, 'missing room'); p.closeAll();
+  const p = await Player.make('p'); const nr = p.openPoll('/ws/room/AAAAAA'); await until(() => nr.closed, 3000, 'no room'); eq(nr.closed.code, 4404, 'missing room'); p.closeAll();
 });
 await test('fallback: a polling guest plays a full game against a WebSocket host', async () => {
   const A = await Player.make('A'), Bp = await Player.make('B'); const { code } = await A.create({ n: 7, tm: 0, swp: 0 });

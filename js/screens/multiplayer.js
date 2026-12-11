@@ -55,12 +55,48 @@ function showDiag() { const d = $('#diag'); if (d && DIAG) d.innerHTML = DIAG + 
 const netText = () => Net.live ? 'Connected' + (Sock.wsOk === false ? ' (compatibility mode)' : '') : Net.lobby ? 'Connecting to the lobby…' : 'Lobby not connected';
 function mpTab(t) { Net.tab = t; Net.dlg = false; onl(); }
 function mpSel(c) { Net.sel = c; document.querySelectorAll('#s-online tr[data-c]').forEach(r => r.classList.toggle('sel', r.dataset.c === c)); }
-/* Opening a room from the list closes the one you are in first, so you can look around and move at any time. */
-function mpOpen(c) {
+const normCode = v => String(v || '').trim().toUpperCase().replace(/[\s-]/g, '');
+const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
+/* Join a room by its code from anywhere (list, drawer, code box). Leaving a room you are in is part of it; leaving a game
+   you are playing counts as a forfeit, so that asks first. */
+function goRoom(c) {
   if (Net.busy || Net.joining || (RS && RS.room.code === c)) return;
+  if (G && G.mode === 'online' && CUR === 'game' && G.me && !G.over && !confirm('Leave this game and join another room? Leaving counts as a loss.')) return;
   if (Net.room) Net.leave();
-  Net.note = ''; Net.join(c);
+  if (G && G.mode === 'online') { G = null; closeResult(); }
+  Net.note = ''; Net.ask = ''; roomsDrawer(false);
+  if (CUR !== 'online') show('online');
+  Net.join(c);
 }
+const mpOpen = goRoom;
+/* A private room is listed with a lock; its Join asks for the 6-character code first. */
+function mpAsk(id) { Net.ask = id; mpLive(true); const f = $('#ask'); if (f) f.focus(); }
+function askGo() { const c = normCode($('#ask').value); if (!CODE_OK.test(c)) return toast('Codes are 6 letters or digits'); goRoom(c); }
+const isMine = r => !!RS && (r.code ? r.code === RS.room.code : !RS.room.public && r.host === (RS.room.seats[0] || {}).name && r.n === RS.room.s.n);
+function rowAct(r) {
+  const open = r.phase === 'lobby' && r.players < 2, key = r.code || r.id;
+  if (isMine(r)) return '<button disabled>Current</button>';
+  if (r.priv) return Net.ask === r.id ? `<span class="ask"><input id="ask" maxlength="8" placeholder="Code" autocomplete="off" autocapitalize="characters" onclick="event.stopPropagation()" onkeydown="if(event.key=='Enter')askGo()"><button class="p" onclick="event.stopPropagation();askGo()">Go</button></span>` : `<button ${open ? 'class="p"' : ''} onclick="event.stopPropagation();mpAsk('${r.id}')">${I.lock}${open ? 'Join' : 'Watch'}</button>`;
+  return `<button ${open ? 'class="p"' : ''} onclick="event.stopPropagation();goRoom('${key}')">${open ? 'Join' : 'Watch'}</button>`;
+}
+/* The browse-rooms drawer: reachable from the room screen and from inside a game, so you can look around without leaving. */
+function roomsDrawer(on) {
+  const d = $('#rooms'); Net.rdOpen = on; d.classList.toggle('on', on);
+  if (on) { if (!Net.lobby) Net.connectLobby(); Net.ask = ''; drawRooms(); } else d.innerHTML = '';
+}
+function drawRooms() {
+  const d = $('#rooms'); if (!d.classList.contains('on')) return;
+  const dc = $('#dcode'), typed = dc ? dc.value : '', ak = $('#ask'), askv = ak ? ak.value : '', fa = ak && document.activeElement === ak, fd = dc && document.activeElement === dc;
+  const rows = Net.rooms.map(r => `<div class="rd-r ${isMine(r) ? 'cur' : ''}"><div class="rd-i"><b>${esc(r.host || '?')}${r.priv ? `<span class="lk" title="Private">${I.lock}</span>` : ''}</b><span>${r.n} × ${r.n} · ${tf(r.tm)} · ${r.rk ? 'Ranked' : 'Casual'} · ${r.players}/2${r.spec ? ' +' + r.spec : ''}</span></div>${rowAct(r)}</div>`).join('') || '<p class="mu rd-e">No open rooms</p>';
+  d.innerHTML = `<div class="rd-h"><b>Rooms</b><span class="mu">${Net.rooms.length}</span><button class="ib" onclick="roomsDrawer(false)" title="Close" aria-label="Close">${I.x}</button></div><div class="rd-b">${rows}</div><div class="rd-f"><span class="lb">Join by code</span><div class="row"><input id="dcode" placeholder="Code" maxlength="8" autocomplete="off" autocapitalize="characters" onkeydown="if(event.key=='Enter')drawerGo()"><button onclick="drawerGo()">Join</button></div></div>`;
+  if (typed) $('#dcode').value = typed; if (fd) $('#dcode').focus();
+  if (askv && $('#ask')) $('#ask').value = askv; if (fa && $('#ask')) $('#ask').focus();
+}
+function drawerGo() { const c = normCode($('#dcode').value); if (!CODE_OK.test(c)) return toast('Codes are 6 letters or digits'); goRoom(c); }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (Net.rdOpen) roomsDrawer(false); else if (Net.setOpen && CUR === 'online') { Net.setOpen = false; paintSide(); }
+});
 /* Create Room form (shown in the right-hand panel). `on` opens or closes it; `pub` presets public/private. */
 function mpForm(on, pub) {
   if (on && Net.searching) Net.cancelQuick();
@@ -79,7 +115,7 @@ const inLobbyRoom = () => !!(Net.room && RS && RS.room.phase === 'lobby');
 function createForm() {
   const o = (list, cur, fmt) => list.map(v => `<option value="${v}" ${v == cur ? 'selected' : ''}>${fmt(v)}</option>`).join(''), rank = canRank();
   return `<div class="mp-form" role="group" aria-label="Create room">
-    <div class="mp-fr"><span>Visibility</span>${seg('rcPick', RC, 'pub', [[1, 'Public'], [0, 'Private']])}</div>
+    <div class="mp-fr"><span>Visibility</span>${seg('rcPick', RC, 'pub', [[1, 'Public'], [0, 'Private']])}<small class="mu">${RC.pub ? 'Listed. Anyone can join.' : 'Listed with a lock. Joining needs the code.'}</small></div>
     <div class="g2s">
       <div class="mp-fr"><label for="rc-n" class="lb">Board</label><select id="rc-n" onchange="rcSet('n',+this.value)">${o(SIZES, RC.n, v => v + ' × ' + v)}</select></div>
       <div class="mp-fr"><label for="rc-tm" class="lb">Turn timer</label><select id="rc-tm" onchange="rcSet('tm',+this.value)">${o(TIMES, RC.tm, tf)}</select></div>
@@ -95,14 +131,14 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); rcCreate(); }
 });
 
-/* One row per public room. A waiting room offers Join; a game in progress (or a full room) offers Watch. Your own room is marked. */
+/* One row per listed room (public and private). A waiting room offers Join; a game in progress (or a full room) offers Watch. */
 function roomRows() {
   if (!Net.rooms.length) return `<tr><td colspan="6" class="mp-empty">No open rooms</td></tr>`;
   return Net.rooms.map(r => {
-    const open = r.phase === 'lobby' && r.players < 2, mine = !!(RS && RS.room.code === r.code);
-    return `<tr data-c="${r.code}" class="${Net.sel === r.code ? 'sel' : ''}" onclick="mpSel('${r.code}')" ondblclick="mpOpen('${r.code}')">
-      <td>${esc(r.host || '?')}</td><td>${r.n} × ${r.n}</td><td>${tf(r.tm)}</td><td class="hm">${r.rk ? 'Ranked' : 'Casual'}</td><td>${r.players}/2${r.spec ? ' +' + r.spec : ''}</td>
-      <td class="mp-act">${mine ? '<button disabled>Your room</button>' : `<button ${open ? 'class="p"' : ''} onclick="event.stopPropagation();mpOpen('${r.code}')">${open ? 'Join' : 'Watch'}</button>`}</td></tr>`;
+    const key = r.code || r.id;
+    return `<tr data-c="${key}" class="${Net.sel === key ? 'sel' : ''}" onclick="mpSel('${key}')" ondblclick="${r.priv ? `mpAsk('${r.id}')` : `goRoom('${key}')`}">
+      <td>${esc(r.host || '?')}${r.priv ? `<span class="lk" title="Private: needs the room code">${I.lock}</span>` : ''}</td><td>${r.n} × ${r.n}</td><td>${tf(r.tm)}</td><td class="hm">${r.rk ? 'Ranked' : 'Casual'}</td><td>${r.players}/2${r.spec ? ' +' + r.spec : ''}</td>
+      <td class="mp-act">${rowAct(r)}</td></tr>`;
   }).join('');
 }
 const qTxt = () => `${Math.floor((Date.now() - Net.qAt) / 1000)} s · ${Net.online} online${Net.queued > 1 ? ' · ' + Net.queued + ' searching' : ''}`;
@@ -113,7 +149,7 @@ function menuPane() {
   return `${Net.note ? `<div class="mp-msg"><span>${esc(Net.note)}</span><button onclick="Net.note='';Net.refresh(true)">Dismiss</button></div>` : ''}
   <div class="mp-blk"><button class="p big" onclick="mpForm(true)">Create room</button></div>
   <div class="mp-blk"><div class="row"><button id="qp" class="big" ${Net.live ? '' : 'disabled'} onclick="Net.quick()">${quickTxt()}</button></div>${canRank() ? `<label class="chk"><input type="checkbox" ${Net.rk ? 'checked' : ''} onchange="Net.rk=this.checked"> Ranked</label>` : ''}</div>
-  <div class="mp-blk"><span class="lb">Join by code</span><div class="row"><input id="code" placeholder="HEX-XXXX-XXXX" maxlength="14" autocapitalize="characters" autocomplete="off" value="${esc(Net.code || '')}" onkeydown="if(event.key=='Enter')joinCode()"><button onclick="joinCode()">Join</button></div></div>`;
+  <div class="mp-blk"><span class="lb">Join by code</span><div class="row"><input id="code" placeholder="Code" maxlength="8" autocapitalize="characters" autocomplete="off" value="${esc(Net.code || '')}" onkeydown="if(event.key=='Enter')joinCode()"><button onclick="joinCode()">Join</button></div></div>`;
 }
 function searchPane() {
   const late = Date.now() - Net.qAt >= 20000;
@@ -130,32 +166,35 @@ function setRoom(k, v) {
   if (k == 'pub') pub = v; else if (k == 'rk') rk = v; else s[k] = v;
   Net.send({ t: 'settings', s, public: pub, rk });
 }
-/* Your room, packed into one column: players, one primary action, every rule visible at once, then the chat. */
-function roomPane() {
-  const { room: r, you } = RS, host = you.seat === 0, me = r.seats[you.seat], o = r.seats[1];
-  const bothGoogle = o && r.seats.every(x => x.kind != 'guest'), waiting = !o;
+/* The settings panel opens from the gear. The host edits; everyone else sees the rules. */
+function settingsPanel(r, host) {
+  const bothGoogle = r.seats[1] && r.seats.every(x => x.kind != 'guest');
   const opts = (list, cur, fmt) => list.map(v => `<option value="${v}" ${v == cur ? 'selected' : ''}>${fmt(v)}</option>`).join('');
-  const rules = host ? `<div class="rs">
+  const body = host ? `<div class="rs">
+      <div class="rf wide"><span>Visibility</span>${seg('setRoom', { pub: r.public }, 'pub', [[1, 'Public'], [0, 'Private']])}</div>
       <label class="rf"><span>Board</span><select onchange="setRoom('n',+this.value)">${opts(SIZES, r.s.n, v => v + ' × ' + v)}</select></label>
       <label class="rf"><span>Turn timer</span><select onchange="setRoom('tm',+this.value)">${opts(TIMES, r.s.tm, tf)}</select></label>
-      <div class="rf"><span>Visibility</span>${seg('setRoom', { pub: r.public }, 'pub', [[0, 'Private'], [1, 'Public']])}</div>
       <label class="rf"><span>Mode</span><select ${bothGoogle ? '' : 'disabled title="Ranked games need two signed-in players"'} onchange="setRoom('rk',+this.value)"><option value="0">Casual</option><option value="1" ${r.rk ? 'selected' : ''}>Ranked</option></select></label>
       <label class="rf chk"><input type="checkbox" ${r.s.swp ? 'checked' : ''} onchange="setRoom('swp',+this.checked)"> Swap rule</label>
     </div>`
-    : `<div class="chips"><span class="chip">${r.s.n} × ${r.s.n}</span><span class="chip">${tmTxt(r.s.tm)}</span><span class="chip">Swap ${r.s.swp ? 'on' : 'off'}</span><span class="chip">${r.rk ? 'Ranked' : 'Casual'}</span><span class="chip">${r.public ? 'Public' : 'Private'}</span></div>`;
-  const ready = o && o.ready && o.online;
-  const hint = host ? (waiting ? 'Start unlocks when an opponent joins and is ready.' : !o.online ? o.name + ' lost connection…' : !o.ready ? 'Waiting for ' + o.name + ' to press Ready.' : 'Both players are ready.') : me ? (me.ready ? 'Waiting for the host to start…' : 'Press Ready when you are.') : 'You are watching this room.';
+    : `<div class="chips"><span class="chip">${r.public ? 'Public' : 'Private'}</span><span class="chip">${r.s.n} × ${r.s.n}</span><span class="chip">${tmTxt(r.s.tm)}</span><span class="chip">Swap ${r.s.swp ? 'on' : 'off'}</span><span class="chip">${r.rk ? 'Ranked' : 'Casual'}</span></div>`;
+  return `<div class="pop" role="dialog" aria-label="Room settings"><div class="pop-h"><b>Room settings</b><button class="ib" onclick="togSettings()" title="Close" aria-label="Close settings">${I.x}</button></div>${body}</div>`;
+}
+function togSettings() { Net.setOpen = !Net.setOpen; paintSide(); }
+/* The room screen: code and quick actions as icons, both players, one main action, and the chat. */
+function roomView() {
+  const { room: r, you } = RS, host = you.seat === 0, me = r.seats[you.seat], o = r.seats[1], waiting = !o;
+  const ready = o && o.ready && o.online, lv = host ? 'Close room' : 'Leave room';
+  const hint = host ? (waiting ? 'Start unlocks when someone joins' : !o.online ? o.name + ' lost connection…' : !o.ready ? 'Waiting for ' + o.name + ' to press Ready.' : 'Both players are ready.') : me ? (me.ready ? 'Waiting for the host to start…' : 'Press Ready when you are.') : 'You are watching this room.';
   const main = host ? `<button class="p big" onclick="Net.send({t:'start'})" ${ready ? '' : 'disabled'}>Start game</button>` : me ? `<button class="p big" onclick="Net.send({t:'ready',v:${!me.ready}})">${me.ready ? 'Not ready' : "I'm ready"}</button>` : '';
-  return `<div class="rh"><b class="rt">${host ? 'Your room' : 'Room'}</b>${r.spec ? `<span class="chip">${r.spec} watching</span>` : ''}${waiting ? '' : `<button class="pill" onclick="copyCode()" title="Copy the room code">${r.code}</button>`}</div>
+  const ib = (fn, ttl, ic, cls = '', extra = '') => `<button class="ib ${cls}" onclick="${fn}" title="${ttl}" aria-label="${ttl}">${ic}${extra}</button>`;
+  return `<div class="rv-bar"><button class="codebtn" onclick="copyCode()" title="Copy room code" aria-label="Copy room code ${r.code}"><b>${r.code}</b>${I.copy}</button>${ib('shareRoom()', 'Copy invite link', I.share)}<span class="sp"></span>${r.spec ? `<span class="chip">${r.spec} watching</span>` : ''}${ib('roomsDrawer(true)', 'Browse rooms', I.rooms, '', Net.rooms.length ? `<i class="cnt">${Net.rooms.length}</i>` : '')}${ib('togSettings()', 'Room settings', I.gear, Net.setOpen ? 'on' : '')}${ib('roomLeave()', lv, I.exit, 'danger')}</div>
+    ${Net.setOpen ? settingsPanel(r, host) : ''}
     <div class="seats">${seatRow(r.seats[0], 'Red', 0, host)}${seatRow(o, 'Blue', 1, host)}</div>
-    ${waiting ? `<div class="share"><b>${r.code}</b><div class="row"><button onclick="copyCode()">Copy code</button><button class="p" onclick="shareRoom()">Copy invite link</button></div></div>` : ''}
-    <div class="ra">${main}<button onclick="roomLeave()">${host ? 'Close room' : 'Leave room'}</button></div>
-    <p class="hint">${hint}</p>
-    <div class="rst">Rules</div>${rules}
+    <div class="ra">${main}<span class="hint">${hint}</span></div>
     <div id="cslot"></div>`;
 }
 function sideInner() {
-  if (inLobbyRoom()) return roomPane();
   if (Net.busy) return `<div class="mp-blk"><b>Creating your room…</b></div>`;
   if (Net.joining) return `<div class="mp-blk"><b>Looking for room ${esc(Net.joining)}…</b><button onclick="Net.leave(true);Net.refresh(true)">Cancel</button></div>`;
   if (Net.searching) return searchPane();
@@ -177,19 +216,22 @@ function searchTimer() {
     if (Math.floor((Date.now() - Net.qAt) / 1000) === 20) paintSide();       // show the "no opponent yet" options
   }, 1000);
 }
-/* Rebuilds only the right-hand panel (the list and its scroll position are left alone). */
+/* Rebuilds only the part that changed: the room screen, or the right-hand panel next to the list (list and scroll position stay). */
 function paintSide() {
+  const typing = document.activeElement && document.activeElement.id === 'msg', rv = $('#rv');
+  if (inLobbyRoom()) { if (!rv) return onl(); rv.innerHTML = roomView(); mountChat(typing); return; }
+  if (rv) return onl();
   const el = $('#mp-side'); if (!el) return;
-  const keep = $('#code'), typed = keep ? keep.value : '', focused = keep && document.activeElement === keep, typing = document.activeElement && document.activeElement.id === 'msg';
-  el.innerHTML = sideInner(); mountChat(typing);
+  const keep = $('#code'), typed = keep ? keep.value : '', focused = keep && document.activeElement === keep;
+  el.innerHTML = sideInner(); mountChat(false);
   if (typed && $('#code')) $('#code').value = typed;
   if (focused && $('#code')) $('#code').focus();
   searchTimer();
 }
 const roomTab = () => 'Lobbies (' + Net.rooms.length + ')';
 /* Live numbers changed (rooms, players online): update the list, tab and Quick Play label in place. */
-function mpLive() {
-  const tb = $('#s-online .mp-list tbody'); if (tb) tb.innerHTML = roomRows();
+function mpLive(force) {
+  const tb = $('#s-online .mp-list tbody'); if (tb && (force || !Net.ask)) tb.innerHTML = roomRows();
   const t = $('#mp-lt'); if (t) t.textContent = roomTab();
   const q = $('#qp'); if (q) q.textContent = quickTxt();
 }
@@ -212,6 +254,10 @@ function onl() {
   if (!Net.lobby) Net.connectLobby();
   const keep = $('#code'), typed = keep ? keep.value : '', focused = keep && document.activeElement === keep;   // keep what the player is typing when the screen refreshes
   const typing = document.activeElement && document.activeElement.id === 'msg', ls = $('#s-online .mp-list'), top = ls ? ls.scrollTop : 0;
+  if (inLobbyRoom()) {
+    el.innerHTML = `<div class="mp"><div class="rv" id="rv">${roomView()}</div><div class="mp-foot"><a href="#" onclick="diagnose();return false">Test connection</a></div><div id="diag" class="mp-diag"></div></div>`;
+    mountChat(typing); showDiag(); return;
+  }
   const body = Net.tab === 'board' ? boardPanel() : lobbiesPanel();
   el.innerHTML = `<div class="mp">
     <div class="mp-head"><div class="mp-tabs" role="tablist">${MPTABS.map(([k, t]) => `<button role="tab" ${k === 'lobbies' ? 'id="mp-lt"' : ''} class="${Net.tab === k ? 'on' : ''}" aria-selected="${Net.tab === k}" onclick="mpTab('${k}')">${k === 'lobbies' ? roomTab() : t}</button>`).join('')}</div><span class="mp-stat"><i class="${Net.live ? '' : 'off'}"></i>${esc(netText())}</span></div>
@@ -228,10 +274,10 @@ function onl() {
   searchTimer();
 }
 function joinCode() {
-  const f = $('#code'), c = f.value.trim().toUpperCase().replace(/\s+/g, '');
+  const f = $('#code'), c = normCode(f.value);
   Net.code = f.value.trim();
-  if (!/^HEX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) return toast('Codes look like HEX-K7QP-92XM');
-  Net.note = ''; Net.join(c);
+  if (!CODE_OK.test(c)) return toast('Codes are 6 letters or digits');
+  goRoom(c);
 }
 function copyCode() { try { navigator.clipboard.writeText(RS.room.code); toast('Code copied'); } catch { toast(RS.room.code); } }
 function shareRoom() {

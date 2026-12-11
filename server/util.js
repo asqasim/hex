@@ -27,8 +27,9 @@ export const ms = (v, d) => (+v > 0 ? +v : d);
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no look-alikes
 export const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => ALPHA[x % 32]).join('');
-export const roomCode = () => `HEX-${rnd(4)}-${rnd(4)}`;
-export const CODE_RE = /^HEX-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+/* Room codes are 6 characters from a 32-symbol alphabet without look-alikes (about a billion codes); the lobby re-rolls on a clash. */
+export const roomCode = () => rnd(6);
+export const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 
 export const digest = async s => b64u(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 export const safeEq = (a, b) => { const x = enc.encode(a), y = enc.encode(b); if (x.length !== y.length) return false; let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0; };
