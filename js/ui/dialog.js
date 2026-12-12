@@ -11,4 +11,8 @@ function ask(title, text, ok, fn, danger) {
   d.classList.add('on'); d.querySelector('.no').focus();
 }
 function askClose() { const d = $('#dlg'); d.classList.remove('on'); d.innerHTML = ''; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#dlg').classList.contains('on')) { e.stopImmediatePropagation(); askClose(); } });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('#dlg').classList.contains('on')) { e.stopImmediatePropagation(); askClose(); }
+  else if ($('#pf').classList.contains('on')) { e.stopImmediatePropagation(); pfClose(); }
+});

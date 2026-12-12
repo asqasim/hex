@@ -18,7 +18,7 @@ function drawMsg(m, live) {
   const box = CH.querySelector('#chat'), me = API.user && m.uid === API.user.id, d = document.createElement('div');
   d.className = 'b' + (me ? ' me' : '');
   d.innerHTML = (me ? '' : '<small class="who"></small>') + (m.reply ? '<q></q>' : '') + '<span class="tx"></span><small class="ts"></small><div class="act"></div>';
-  if (!me) { const w = d.querySelector('.who'); w.textContent = m.name; w.insertAdjacentHTML('beforeend', flag(m.cc)); }
+  if (!me) { const w = d.querySelector('.who'); w.textContent = m.name; w.dataset.uid = m.uid; w.title = 'View profile'; w.insertAdjacentHTML('beforeend', flag(m.cc)); }
   if (m.reply) d.querySelector('q').textContent = m.reply;
   d.querySelector('.tx').textContent = m.text;
   d.querySelector('.ts').textContent = new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

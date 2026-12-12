@@ -24,29 +24,26 @@
   <section id="s-home" class="scr"></section>
   <section id="s-setup" class="scr"></section>
   <section id="s-online" class="scr"></section>
-  <section id="s-profile" class="scr"></section>
   <section id="s-settings" class="scr"></section>
 
   <section id="s-game" class="scr">
+   <div class="gm">
     <div class="gtop"><div class="pl" id="pl1"></div><span class="vs" id="gvs">vs</span><div class="pl" id="pl2"></div></div>
-    <div id="gb">
-      <div class="bw">
-        <div id="bsvg"></div>
-        <div id="gstat" role="status" hidden></div>
-        <!-- Result: rises from the bottom of the board -->
-        <div id="ov">
-          <div class="card">
-            <h2 id="ot"></h2>
-            <p class="mu" id="osub"></p>
-            <div class="row">
-              <button class="p" onclick="rematch()">Rematch</button>
-              <button onclick="closeResult();leave()">Menu</button>
-            </div>
+    <div id="gb"><div class="bw"><div id="bsvg"></div></div></div>
+    <!-- Right column: recent moves, then the turn indicator or the result (rises from the bottom), then the actions -->
+    <aside class="gside">
+      <div class="gmv" id="gmv"><div class="mh"><span>Moves</span><span id="mvc"></span></div><ol id="mvl"></ol></div>
+      <div id="gstat" role="status" hidden></div>
+      <div id="ov">
+        <div class="card">
+          <h2 id="ot"></h2>
+          <p class="mu" id="osub"></p>
+          <div class="row">
+            <button class="p" onclick="rematch()">Rematch</button>
+            <button onclick="closeResult();leave()">Menu</button>
           </div>
         </div>
       </div>
-    </div>
-    <aside class="gside">
       <div class="gbar">
         <button id="ub" onclick="undo()" aria-label="Undo"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></svg><span class="l">Undo</span></button>
         <button id="cb" onclick="sheet()" aria-label="Chat"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg><span class="l">Chat</span><b id="un"></b></button>
@@ -55,6 +52,7 @@
       </div>
       <div id="gchat"></div>
     </aside>
+   </div>
   </section>
 
   <section id="s-board" class="scr">
@@ -112,6 +110,7 @@
 
   <aside id="rooms" class="rdw" aria-label="Open rooms"></aside>
 
+  <div id="pf"></div>
   <div id="dlg" role="alertdialog" aria-modal="true"></div>
   <div id="toast" role="status"></div>
 </div>

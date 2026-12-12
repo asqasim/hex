@@ -24,7 +24,7 @@ js/
   core/               utils (DOM, storage, toast), state, audio
   game/               rules, ai, board (SVG), game (turn flow, timer, session score)
   ui/                 icons, controls (shared HTML builders), viewport (sideways play + keyboard handling),
-                      dialog (in-app confirm), flags (country flags, name on hover), nav (screens, top bar), chat
+                      dialog (in-app confirm), profile (the player card, levels), flags (country flags, name on hover), nav (screens, top bar), chat
   screens/            home, setup, multiplayer, account, profile, stats, settings, social
   main.js             boot
   net/                api (session, profile), socket (reconnecting WebSocket), online (lobby + room state)
@@ -51,6 +51,11 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
   browser cannot lock it (iPhone Safari), upright phones play the game sideways instead; the game and every overlay (chat, menu, rooms, dialogs,
   toasts) live in one rotated layer (`#gl`, `body.rot`). The on-screen keyboard never resizes the game: only the
   sheet holding the text field is lifted above it. `python tests/mobile.test.py` checks this (offline).
+- Avatars: a fixed gallery of 30 small pixel-art SVGs (`img/av/a0.svg` to `a29.svg`; DiceBear Pixel Art, CC0). Users pick an id, they never upload
+  an image, so there are no user-supplied bytes. New users get a random one; the server accepts only `a0` to `a29`. Rebuild or swap the set with
+  `tools/make-avatars.mjs` (it enforces a 3 KB per-file and 90 KB total budget); `node tests/avatars.test.mjs` checks the same limits.
+- Player card: every name opens a small floating card (level, record, bio). Levels are basic: 10 XP per game and 10 more per win. There are no achievements.
+- Computer opponents: Chick, Fox, Owl and Red Panda (Easy to Expert). Artwork lives in `img/ai/`; names and paths are in `AIA` (js/ui/icons.js).
 - Not built yet: friends list, PWA install.
 - Settings and offline stats stay in the browser (localStorage); accounts, results and rankings live on the server.
 - The game rules in `js/game/rules.js` are shared by the browser and the server.

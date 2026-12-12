@@ -6,6 +6,10 @@ const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
 const lobby = (env, path, body) => env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby' + path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined);
 /* Admins are listed by player ID (ADMIN_IDS). Email addresses are not verified, so only a verified Google email counts. */
 const isAdmin = (env, u) => String(env.ADMIN_IDS || '').split(',').map(s => s.trim()).includes(u.id) || (u.kind === 'google' && !!u.email && String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).includes(u.email.toLowerCase()));
+/* Avatars are a fixed gallery (img/av/a0.svg ... a29.svg); users pick an id, they never upload an image, so no user-supplied bytes. */
+const AVATARS = 30;
+const validAvatar = a => typeof a === 'string' && /^a(\d|[12]\d)$/.test(a) && +a.slice(1) < AVATARS;
+const randomAvatar = () => 'a' + Math.floor(Math.random() * AVATARS);
 export const peer = u => ({ uid: u.id, name: u.name, av: u.avatar, rating: u.rating, kind: u.kind, cc: u.hide_country ? '' : (u.country || '') });
 const view = (env, u, self) => ({
   id: u.id, name: u.name, avatar: u.avatar, country: u.hide_country && !self ? '' : u.country, hideCountry: !!u.hide_country, bio: u.bio,
@@ -55,7 +59,7 @@ async function guest(req, env, ip, cf) {
   if (!await turnstile(env, b.ts, ip)) return fail(403, 'captcha', 'Please retry the human check.');
   const id = 'g_' + rnd(12), now = Date.now();
   const name = 'Guest' + (1000 + Math.floor(Math.random() * 9000));
-  await q(env, 'INSERT INTO users(id,kind,name,country,avatar,created,seen) VALUES(?,?,?,?,?,?,?)', id, 'guest', name, ISO[cf.country] || '', 'a' + Math.floor(Math.random() * 8), now, now).run();
+  await q(env, 'INSERT INTO users(id,kind,name,country,avatar,created,seen) VALUES(?,?,?,?,?,?,?)', id, 'guest', name, ISO[cf.country] || '', randomAvatar(), now, now).run();
   const u = await q(env, 'SELECT * FROM users WHERE id=?', id).first();
   return json({ token: await issue(env, id, 'guest'), user: view(env, u, true) });
 }
@@ -78,7 +82,7 @@ async function google(req, env, ip, cf) {
     u = await q(env, 'SELECT * FROM users WHERE id=?', cur.id).first();
   } else {
     const id = 'u_' + rnd(12);
-    await q(env, 'INSERT INTO users(id,kind,sub,email,name,country,avatar,created,seen) VALUES(?,?,?,?,?,?,?,?,?)', id, 'google', pay.sub, pay.email || null, nm, ISO[cf.country] || '', 'a' + Math.floor(Math.random() * 8), now, now).run();
+    await q(env, 'INSERT INTO users(id,kind,sub,email,name,country,avatar,created,seen) VALUES(?,?,?,?,?,?,?,?,?)', id, 'google', pay.sub, pay.email || null, nm, ISO[cf.country] || '', randomAvatar(), now, now).run();
     u = await q(env, 'SELECT * FROM users WHERE id=?', id).first();
   }
   if (u.banned_until > now) return fail(403, 'banned', 'This account is suspended.');
@@ -104,7 +108,7 @@ async function register(req, env, ip, cf) {
   const name = cleanName(b.name) || (upgrade && !/^Guest\d+$/.test(cur.name) ? cur.name : null) || cleanName(email.split('@')[0]) || 'Player' + (1000 + Math.floor(Math.random() * 9000));
   try {
     if (upgrade) await q(env, 'UPDATE users SET kind=?,email=?,name=?,seen=? WHERE id=?', 'email', email, name, now, uid).run();
-    else await q(env, 'INSERT INTO users(id,kind,email,name,country,avatar,created,seen) VALUES(?,?,?,?,?,?,?,?)', uid, 'email', email, name, ISO[cf.country] || '', 'a' + Math.floor(Math.random() * 8), now, now).run();
+    else await q(env, 'INSERT INTO users(id,kind,email,name,country,avatar,created,seen) VALUES(?,?,?,?,?,?,?,?)', uid, 'email', email, name, ISO[cf.country] || '', randomAvatar(), now, now).run();
   } catch { await acct(env, email, '/delete'); return fail(500, 'server', 'Could not create the account. Please try again.'); }
   const res = await session(env, await q(env, 'SELECT * FROM users WHERE id=?', uid).first());
   return res.ok ? json({ ...(await res.json()), recovery: rec }) : res;
@@ -143,7 +147,7 @@ async function patchMe(req, env, u) {
   if ('name' in b) { const n = cleanName(b.name); if (!n) return fail(400, 'name', 'Names are 3 to 20 letters or numbers, with no bad words.'); set.push('name=?'); val.push(n); }
   if ('country' in b) { if (!COUNTRIES.includes(b.country)) return fail(400, 'country', 'Unknown country.'); set.push('country=?'); val.push(b.country); }
   if ('bio' in b) { set.push('bio=?'); val.push(cleanText(b.bio, 120)); }
-  if ('avatar' in b) { if (!/^a[0-7]$/.test(b.avatar)) return fail(400, 'avatar', 'Unknown avatar.'); set.push('avatar=?'); val.push(b.avatar); }
+  if ('avatar' in b) { if (!validAvatar(b.avatar)) return fail(400, 'avatar', 'Unknown avatar.'); set.push('avatar=?'); val.push(b.avatar); }
   if ('hideCountry' in b) { set.push('hide_country=?'); val.push(b.hideCountry ? 1 : 0); }
   if (set.length) await q(env, `UPDATE users SET ${set.join(',')} WHERE id=?`, ...val, u.id).run();
   return json({ user: view(env, await q(env, 'SELECT * FROM users WHERE id=?', u.id).first(), true) });

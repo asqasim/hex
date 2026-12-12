@@ -199,19 +199,20 @@ th {
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 
-/* Avatars: a plate with the player's initial */
+/* Avatars: round pixel-art images (see ui/icons.js) */
 .av {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 34px;
   height: 34px;
   flex: none;
-  border-radius: var(--rad);
-  background: var(--a, #6b6f78);
-  color: #fff;
-  font: 600 16px var(--fc);
-  text-shadow: 0 1px 1px #0006;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #2a2d33;
   box-shadow: inset 0 0 0 1px #ffffff22;
+  image-rendering: pixelated;
+}
+.av.ai {
+  image-rendering: auto;
 }
 [data-a] {
   width: 46px;
@@ -255,6 +256,7 @@ th {
   background: #c9a0632b;
 }
 .b .who {
+  cursor: pointer;
   display: block;
   font-size: 11px;
   font-weight: 600;
@@ -425,6 +427,163 @@ th {
   background: var(--hit);
 }
 /* Dialog, result sheet and toast */
+#pf {
+  position: absolute;
+  top: var(--vt, 0px);
+  bottom: var(--kb, 0px);
+  left: 0;
+  right: 0;
+  display: none;
+  place-items: center;
+  padding: .8rem;
+  z-index: 14;
+  background: #070809a6;
+}
+#pf.on {
+  display: grid;
+}
+.pf {
+  position: relative;
+  width: min(330px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 1rem;
+  border-color: var(--ln);
+  box-shadow: 0 20px 50px #000a;
+  animation: rise .26s cubic-bezier(.2, .8, .2, 1);
+}
+.pf .x {
+  position: absolute;
+  top: .5rem;
+  right: .5rem;
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--mu);
+}
+.pf-h {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  padding-right: 1.6rem;
+}
+.pf-h .av {
+  width: 60px;
+  height: 60px;
+}
+.pf-h h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.pf-h p {
+  margin: .1rem 0 0;
+  font-size: 12px;
+}
+.pf-l {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .5rem;
+  margin: .9rem 0 0;
+  font-size: 13px;
+}
+.pf-l .bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--in);
+  box-shadow: inset 0 0 0 1px var(--ln2);
+  overflow: hidden;
+}
+.pf-l .bar b {
+  display: block;
+  height: 100%;
+  background: var(--hi);
+}
+.pf .tiles {
+  grid-template-columns: repeat(4, 1fr);
+  gap: .4rem;
+  margin: .8rem 0 0;
+}
+.pf .tile {
+  padding: .4rem .2rem;
+  font-size: 11px;
+}
+.pf .tile b {
+  font-size: 1.05rem;
+}
+.pf-b {
+  margin: .8rem 0 0;
+  font-size: 13px;
+  color: var(--mu);
+  overflow-wrap: anywhere;
+}
+.pf-a {
+  margin-top: .9rem;
+  flex-wrap: nowrap;
+}
+.pf-a button {
+  flex: 1;
+}
+.pf-c {
+  margin-top: .8rem;
+  padding-top: .7rem;
+  border-top: 1px solid var(--ln2);
+}
+.pf-n {
+  margin: 0 0 .5rem;
+  font-size: 12px;
+}
+.pf label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: .6rem 0 .25rem;
+  font-size: 12px;
+  color: var(--mu);
+}
+.pf label.chk {
+  justify-content: flex-start;
+  gap: .5rem;
+}
+.pf .lnk {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lk);
+  font-size: 12px;
+}
+.avg {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .35rem;
+}
+.avg button {
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 3px;
+}
+.avg .av {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.avg button.p .av {
+  box-shadow: 0 0 0 2px var(--hit, #1d1308);
+}
+.plk {
+  cursor: pointer;
+}
+.plk:hover, .b .who:hover {
+  text-decoration: underline;
+}
 #dlg {
   position: absolute;
   inset: 0;

@@ -158,13 +158,13 @@ function searchPane() {
   const late = Date.now() - Net.qAt >= 20000;
   return `<div class="mp-blk"><b>Finding a player…</b><span class="mu" id="qel">${qTxt()}</span><button onclick="Net.cancelQuick()">Stop searching</button></div>${late ? `<div class="mp-blk"><span class="lb">No opponent yet</span><button onclick="mpForm(true,1)">Open a public room…</button><button onclick="setup('ai')">Play the computer</button></div>` : ''}`;
 }
-/* One player: avatar, name with country flag, colour and rating; a quiet status word (Host / Ready / Not ready / Offline) on the right.
-   An empty seat invites someone in. */
+/* One player: avatar, name with country flag and a quiet rating; a status word (Host / Ready / Not ready / Offline) on the right.
+   The player's colour is just the underline. An empty seat invites someone in. */
 function seatRow(s, color, i, host) {
-  const cd = dt(color == 'Red' ? '--r' : '--b');
-  if (!s) return `<div class="seat empty"><span class="av" style="--a:#3c4048">?</span><span class="sn"><b>Waiting for an opponent<i class="dots" aria-hidden="true"></i></b><small>${cd}${color}</small></span></div>`;
+  const c = `style="--c:var(${color == 'Red' ? '--r' : '--b'})"`;
+  if (!s) return `<div class="seat empty" ${c}><span class="av ph"></span><span class="sn"><b>Waiting for an opponent<i class="dots" aria-hidden="true"></i></b></span></div>`;
   const st = i === 0 ? ['Host', 'host'] : !s.online ? ['Offline', 'off'] : s.ready ? ['Ready', 'rd'] : ['Not ready', 'nr'];
-  return `<div class="seat ${st[1]}">${avSvg(s.av, s.name)}<span class="sn"><b>${esc(s.name)}${flag(s.cc)}</b><small>${cd}${color}${s.kind != 'guest' ? ' · ' + s.rating : ''}</small></span><span class="stt">${st[0]}</span>${host && i === 1 ? `<button class="x" title="Remove ${esc(s.name)}" aria-label="Remove ${esc(s.name)}" onclick="Net.send({t:'kick'})">×</button>` : ''}</div>`;
+  return `<div class="seat ${st[1]}" ${c}>${avSvg(s.av)}<span class="sn"><b class="plk" data-uid="${esc(s.uid)}">${esc(s.name)}</b>${flag(s.cc)}<small>${s.kind != 'guest' ? s.rating : 'Guest'}</small></span><span class="stt">${st[0]}</span>${host && i === 1 ? `<button class="x" title="Remove ${esc(s.name)}" aria-label="Remove ${esc(s.name)}" onclick="Net.send({t:'kick'})">×</button>` : ''}</div>`;
 }
 function setRoom(k, v) {
   const r = RS.room, s = { ...r.s }; let pub = r.public, rk = r.rk;

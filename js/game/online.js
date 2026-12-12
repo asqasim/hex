@@ -2,8 +2,8 @@
 function syncGame(r, you) { if (!G || G.mode !== 'online' || G.gid !== r.gn) startOnline(r, you); else applyOnline(r, you, false); }
 
 function startOnline(r, you) {
-  const sOf = c => ((c - 1) + r.flip) & 1, names = [r.seats[sOf(1)].name, r.seats[sOf(2)].name], cc = [r.seats[sOf(1)].cc || '', r.seats[sOf(2)].cc || ''], avs = [r.seats[sOf(1)].av, r.seats[sOf(2)].av];
-  G = { mode: 'online', gid: r.gn, code: r.code, cc, avs, n: r.s.n, swap: !!r.s.swp, time: r.s.tm, left: 0, names, cfg: { mode: 'online', names, flip: r.flip }, cells: new Uint8Array(r.s.n * r.s.n), turn: 1, mv: [], sw: false, over: 0, path: [], last: -1, lvl: 0, tut: 0, me: 0, ai: 0 };
+  const sOf = c => ((c - 1) + r.flip) & 1, names = [r.seats[sOf(1)].name, r.seats[sOf(2)].name], cc = [r.seats[sOf(1)].cc || '', r.seats[sOf(2)].cc || ''], avs = [r.seats[sOf(1)].av, r.seats[sOf(2)].av], uids = [r.seats[sOf(1)].uid, r.seats[sOf(2)].uid];
+  G = { mode: 'online', gid: r.gn, code: r.code, cc, avs, uids, n: r.s.n, swap: !!r.s.swp, time: r.s.tm, left: 0, names, cfg: { mode: 'online', names, flip: r.flip }, cells: new Uint8Array(r.s.n * r.s.n), turn: 1, mv: [], sw: false, over: 0, path: [], last: -1, lvl: 0, tut: 0, me: 0, ai: 0 };
   closeResult(); clearInterval(TI); TI = setInterval(tick, 1000); show('game'); applyOnline(r, you, true);
 }
 function applyOnline(r, you, first) {

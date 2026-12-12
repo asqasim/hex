@@ -35,7 +35,7 @@ function placeChat(){
 }
 function render(){
   $('#bsvg').innerHTML=svgBoard(G.n,G.cells,G.path,G.last,human());
-  const svg=$('#bsvg svg'),vb=svg.viewBox.baseVal;$('#gb').style.setProperty('--ar',(vb.width/vb.height).toFixed(4));
+  const svg=$('#bsvg svg'),vb=svg.viewBox.baseVal;$('#s-game').style.setProperty('--ar',(vb.width/vb.height).toFixed(4));
   svg.style.setProperty('--turn',G.turn==1?'var(--r)':'var(--b)');svg.dataset.turn=G.over?0:G.turn; // board edge of the idle player fades
   const on=G.mode=='online',mine=human()&&!G.over;
   /* Top bar: both players, a quiet "vs" (the session score once a game has been played), the active player underlined. */
@@ -43,11 +43,20 @@ function render(){
   [1,2].forEach(p=>{const e=$('#pl'+p),c=p==1?'--r':'--b',act=!G.over&&G.turn==p,ai=G.mode=='ai'&&G.ai==p,av=ai?aiAv(G.lvl):on&&G.avs?avSvg(G.avs[p-1],G.names[p-1]):G.mode=='ai'?avSvg(S.av,G.names[p-1]):'',
       tag=ai?AIA[G.lvl].lvl:!on?'':G.me==p?'you':G.me&&G.oppOff?'offline':'';
     e.classList.toggle('on',act);e.style.setProperty('--c','var('+c+')');
-    e.innerHTML=`${av||`<span class="dot" style="background:var(${c})"></span>`}<span class="nm"><b></b>${flag(G.cc&&G.cc[p-1])}${tag?`<small${tag=='offline'?' class="bad"':''}>${tag}</small>`:''}</span><span class="tm"></span>`;
+    e.dataset.uid=on&&G.uids?G.uids[p-1]:'';e.innerHTML=`${av}<span class="nm"><b></b>${flag(G.cc&&G.cc[p-1])}${tag?`<small${tag=='offline'?' class="bad"':''}>${tag}</small>`:''}</span><span class="tm"></span>`;
     e.querySelector('b').textContent=G.names[p-1]});
-  clk();stat(on,mine);
+  moves();clk();stat(on,mine);
   $('#ub').hidden=on||!!G.over;const inl=placeChat();$('#cb').hidden=!on||inl;$('#rb').hidden=!on;
   document.title=!G.over&&human()&&document.hidden?'● Your move · Hex':'Hex'
+}
+/* Recent moves, newest first. Cells are named like a chess square (column letter + row number); a swap shows as "Swap".
+   Colours follow the game: moves alternate, a swap is made by Blue and Red moves next. */
+function moves(){
+  const n=G.n,mv=G.mv,rows=[];let t=1;
+  mv.forEach((m,k)=>{if(m<0){rows.push([k+1,2,'Swap']);t=1}else{rows.push([k+1,t,String.fromCharCode(65+m%n)+((m/n|0)+1)]);t=3-t}});
+  $('#mvc').textContent=mv.length||'';
+  $('#mvl').innerHTML=rows.length?rows.reverse().slice(0,60).map((r,i)=>`<li${i?'':' class="new"'} style="--c:var(${r[1]==1?'--r':'--b'})"><span class="n">${r[0]}</span><i></i><span>${r[2]}</span></li>`).join(''):'<li class="empty">No moves yet</li>';
+  $('#mvl').scrollTop=0
 }
 /* The turn indicator: one short line that rises into place whenever it changes ("Your turn", "Waiting", "Your turn" + Swap). */
 function stat(on,mine){
@@ -68,12 +77,12 @@ function aiMove(){if(G.mode=='online')return;const g=G;if(G.over||!G.ai||G.turn!
 setTimeout(()=>{if(G===g&&!G.over&&G.turn==G.ai){if(G.lvl==3)expert(g);else place(pick(G.ai,G.lvl))}},450)}
 
 function resign(){if(G.mode=='online'){Net.send({t:'resign'});return}end(3-(G.ai?3-G.ai:G.turn))}
-/* Finishes the game: score, stats, achievements, win line and the result sheet. */
+/* Finishes the game: score, stats, level, win line and the result sheet. */
 function end(w){
   if(G.over)return;
   SESS.w[idn(w)]++;SESS.n++;
   G.over=w;G.path=winPath(G.cells,G.n,w)||[];sfx(w==G.ai?'lose':'win');
-  if(G.mode!='online'){const b0=ACH.filter(a=>a[1]()).length;ST.push({t:Date.now(),mode:G.mode,n:G.n,lvl:G.lvl,win:G.mode=='ai'?w!=G.ai:null,w,mv:G.mv.slice()});LS.set('st',ST);if(ACH.filter(a=>a[1]()).length>b0)toast('Achievement unlocked!')}
+  if(G.mode!='online'){const l0=lvl();ST.push({t:Date.now(),mode:G.mode,n:G.n,lvl:G.lvl,win:G.mode=='ai'?w!=G.ai:null,w,mv:G.mv.slice()});LS.set('st',ST);if(lvl()>l0)toast('Level up! You are now level '+lvl())}
   render();
   $('#ot').textContent=G.ai?(w==G.ai?'You lost':'You won'):`${G.names[w-1]} wins`;$('#ov').dataset.r=G.ai?(w==G.ai?'lose':'win'):'n';
   const f=G.cfg.flip,n=G.cfg.names;$('#osub').textContent=(f?n[1]:n[0])+'  '+SESS.w[0]+' – '+SESS.w[1]+'  '+(f?n[0]:n[1]);
