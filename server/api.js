@@ -6,9 +6,9 @@ const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
 const lobby = (env, path, body) => env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby' + path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined);
 /* Admins are listed by player ID (ADMIN_IDS). Email addresses are not verified, so only a verified Google email counts. */
 const isAdmin = (env, u) => String(env.ADMIN_IDS || '').split(',').map(s => s.trim()).includes(u.id) || (u.kind === 'google' && !!u.email && String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).includes(u.email.toLowerCase()));
-/* Avatars are a fixed gallery (img/av/a0.svg ... a29.svg); users pick an id, they never upload an image, so no user-supplied bytes. */
-const AVATARS = 30;
-const validAvatar = a => typeof a === 'string' && /^a(\d|[12]\d)$/.test(a) && +a.slice(1) < AVATARS;
+/* Avatars are a fixed gallery (img/av/a0.svg ... a231.svg); users pick an id, they never upload an image, so no user-supplied bytes. */
+const AVATARS = 232;
+const validAvatar = a => typeof a === 'string' && /^a\d{1,3}$/.test(a) && +a.slice(1) < AVATARS;
 const randomAvatar = () => 'a' + Math.floor(Math.random() * AVATARS);
 export const peer = u => ({ uid: u.id, name: u.name, av: u.avatar, rating: u.rating, kind: u.kind, cc: u.hide_country ? '' : (u.country || '') });
 const view = (env, u, self) => ({

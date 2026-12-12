@@ -209,10 +209,6 @@ th {
   object-fit: cover;
   background: #2a2d33;
   box-shadow: inset 0 0 0 1px #ffffff22;
-  image-rendering: pixelated;
-}
-.av.ai {
-  image-rendering: auto;
 }
 [data-a] {
   width: 46px;
@@ -563,6 +559,11 @@ th {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: .35rem;
+  max-height: 218px;
+  overflow-y: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
 .avg button {
   min-width: 0;

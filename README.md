@@ -51,9 +51,10 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
   browser cannot lock it (iPhone Safari), upright phones play the game sideways instead; the game and every overlay (chat, menu, rooms, dialogs,
   toasts) live in one rotated layer (`#gl`, `body.rot`). The on-screen keyboard never resizes the game: only the
   sheet holding the text field is lifted above it. `python tests/mobile.test.py` checks this (offline).
-- Avatars: a fixed gallery of 30 small pixel-art SVGs (`img/av/a0.svg` to `a29.svg`; DiceBear Pixel Art, CC0). Users pick an id, they never upload
-  an image, so there are no user-supplied bytes. New users get a random one; the server accepts only `a0` to `a29`. Rebuild or swap the set with
-  `tools/make-avatars.mjs` (it enforces a 3 KB per-file and 90 KB total budget); `node tests/avatars.test.mjs` checks the same limits.
+- Avatars: a fixed gallery of 232 illustrated SVGs (`img/av/a0.svg` to `a231.svg`; DiceBear Open Peeps, CC0, ~9 KB each). A new user gets one
+  at random and can switch to any other in Edit profile. There is no upload: users send an id, and the server accepts only ids that exist.
+  `tools/make-avatars.mjs` builds the set (raise `POOL` for more) and enforces an 18 KB per-file and 2.5 MB total budget;
+  `node tests/avatars.test.mjs` checks the budget, that the client and server counts agree, and that only gallery ids are accepted.
 - Player card: every name opens a small floating card (level, record, bio). Levels are basic: 10 XP per game and 10 more per win. There are no achievements.
 - Computer opponents: Chick, Fox, Owl and Red Panda (Easy to Expert). Artwork lives in `img/ai/`; names and paths are in `AIA` (js/ui/icons.js).
 - Not built yet: friends list, PWA install.

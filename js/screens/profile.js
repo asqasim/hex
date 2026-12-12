@@ -45,16 +45,17 @@ function pfEdit() {
   pfOpen(`<div class="card pf" role="dialog" aria-label="Edit profile">
     <button class="x" aria-label="Close" onclick="pfClose()">&#10005;</button>
     <h2 style="margin:0 0 .5rem">Edit profile</h2>
-    <label>Avatar <button type="button" class="lnk" onclick="pfPick('a'+Math.floor(Math.random()*AV_N))">Random</button></label>
-    <div class="avg">${AV.map(a => `<button type="button" data-a="${a}" aria-label="Avatar ${+a.slice(1) + 1}" class="${a == pa ? 'p' : ''}">${avSvg(a)}</button>`).join('')}</div>
+    <label><span>Avatar <span class="mu">· ${AV_N} to choose from</span></span><button type="button" class="lnk" onclick="pfPick('a'+Math.floor(Math.random()*AV_N))">Random</button></label>
+    <div class="avg">${AV.map(a => `<button type="button" data-a="${a}" aria-label="Avatar ${+a.slice(1) + 1}" class="${a == pa ? 'p' : ''}">${avSvg(a, 1)}</button>`).join('')}</div>
     <label>Display name</label><input id="en" maxlength="20" value="${esc(S.name)}">
     <label>Country</label><select id="ec"><option value="">Not set</option>${Object.keys(CC).map(c => `<option ${c == S.country ? 'selected' : ''}>${c}</option>`).join('')}</select>
     <label>Bio</label><textarea id="eb" maxlength="120" rows="2">${esc(S.bio)}</textarea>
     <label class="chk"><input type="checkbox" id="eh" ${S.hc ? 'checked' : ''}> Hide my country</label>
     <div class="row" style="margin-top:.8rem"><button class="p" onclick="saveP()">Save</button><button onclick="pf('me')">Cancel</button></div></div>`);
   pfEl().querySelectorAll('[data-a]').forEach(b => b.onclick = () => pfPick(b.dataset.a));
+  const sel = pfEl().querySelector('[data-a].p'); if (sel) sel.scrollIntoView({ block: 'center' });
 }
-function pfPick(a) { pa = a; pfEl().querySelectorAll('[data-a]').forEach(x => x.classList.toggle('p', x.dataset.a == a)); }
+function pfPick(a) { pa = a; pfEl().querySelectorAll('[data-a]').forEach(x => { x.classList.toggle('p', x.dataset.a == a); if (x.dataset.a == a) x.scrollIntoView({ block: 'nearest' }); }); }
 
 async function saveP() {
   const f = { name: $('#en').value.trim(), country: $('#ec').value, bio: $('#eb').value, avatar: pa, hideCountry: $('#eh').checked };

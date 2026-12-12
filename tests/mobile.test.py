@@ -38,7 +38,7 @@ with sync_playwright() as p:
     check("name chip opens a small floating card, not a screen", pg2.evaluate("$('#pf').classList.contains('on') && $('#pf .pf').offsetWidth <= 340 && !document.getElementById('s-profile')"))
     check("card shows level and the avatar", pg2.evaluate("/Level \\d+/.test($('#pf').innerText) && !!$('#pf img.av')"))
     pg2.keyboard.press("Escape"); check("Escape closes the card", pg2.evaluate("!$('#pf').classList.contains('on')"))
-    pg2.evaluate("pfEdit()"); check("edit mode offers 30 avatars", pg2.evaluate("document.querySelectorAll('#pf [data-a]').length") == 30)
+    pg2.evaluate("pfEdit()"); check("edit mode offers the whole gallery (232) and no upload", pg2.evaluate("document.querySelectorAll('#pf [data-a]').length") == 232 and pg2.evaluate("!document.querySelector('#pf input[type=file]')"))
     check("flag shows the country name on hover", pg2.evaluate("(()=>{const d=document.createElement('div');d.innerHTML=flag('Pakistan');return d.firstChild.title==='Pakistan' && d.firstChild.textContent.length>0 && flag('Nowhere')===''})()"))
     br.close()
 print(f"\n{ok} passed, {fail} failed, page errors: {errs}"); raise SystemExit(1 if fail or errs else 0)

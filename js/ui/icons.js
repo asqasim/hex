@@ -6,8 +6,8 @@ const I={copy:g24('<rect width="14" height="14" x="8" y="8" rx="2" ry="2" />  <p
    (or change the paths here). Any square image works (WebP, PNG, SVG, JPG); transparent backgrounds are fine. */
 const AIA=[{lvl:'Easy',name:'Chick',img:'img/ai/chick.webp'},{lvl:'Medium',name:'Fox',img:'img/ai/fox.webp'},{lvl:'Hard',name:'Owl',img:'img/ai/owl.webp'},{lvl:'Expert',name:'Red Panda',img:'img/ai/panda.webp'}];
 const aiAv=l=>{const a=AIA[l]||AIA[1];return`<img class="av ai" src="${a.img}" alt="" title="${a.name}" width="40" height="40" draggable="false">`};
-/* Player avatars: a fixed gallery of 30 small pixel-art SVGs (img/av/a0.svg ... a29.svg, built by tools/make-avatars.mjs).
-   Players pick one by id; ids outside the gallery fall back to a0. */
-const AV_N=30,AV=Array.from({length:AV_N},(_,i)=>'a'+i);
-const avId=id=>{const m=/^a(\d{1,2})$/.exec(id||'');return'a'+(m&&+m[1]<AV_N?+m[1]:0)};
-const avSvg=id=>`<img class="av" src="img/av/${avId(id)}.svg" alt="" width="34" height="34" draggable="false">`;
+/* Player avatars: a fixed gallery of 232 illustrated SVGs (img/av/a0.svg ... a231.svg, built by tools/make-avatars.mjs).
+   Players pick one by id; there is no upload. Ids outside the gallery fall back to a0. */
+const AV_N=232,AV=Array.from({length:AV_N},(_,i)=>'a'+i);
+const avId=id=>{const m=/^a(\d{1,3})$/.exec(id||'');return'a'+(m&&+m[1]<AV_N?+m[1]:0)};
+const avSvg=(id,lazy)=>`<img class="av" src="img/av/${avId(id)}.svg" alt="" width="34" height="34" draggable="false"${lazy?' loading="lazy" decoding="async"':''}>`;
