@@ -23,7 +23,8 @@ css/
 js/
   core/               utils (DOM, storage, toast), state, audio
   game/               rules, ai, board (SVG), game (turn flow, timer, session score)
-  ui/                 icons, controls (shared HTML builders), nav (screens, top bar), chat
+  ui/                 icons, controls (shared HTML builders), viewport (sideways play + keyboard handling),
+                      dialog (in-app confirm), flags (country flags, name on hover), nav (screens, top bar), chat
   screens/            home, setup, multiplayer, account, profile, stats, settings, social
   main.js             boot
   net/                api (session, profile), socket (reconnecting WebSocket), online (lobby + room state)
@@ -46,6 +47,10 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
 - Online (needs the backend): guest and email accounts (Google sign-in is built but switched off), profiles, quick play, private and public rooms,
   invite links, in-room chat with replies, server-checked games with timers and reconnects, rematches
   with side swapping, ranked ratings, leaderboard, reports and an admin dashboard.
+- Phone play: on game start the app goes fullscreen and locks the orientation to landscape (Android Chrome). Where the
+  browser cannot lock it (iPhone Safari), upright phones play the game sideways instead; the game and every overlay (chat, menu, rooms, dialogs,
+  toasts) live in one rotated layer (`#gl`, `body.rot`). The on-screen keyboard never resizes the game: only the
+  sheet holding the text field is lifted above it. `python tests/mobile.test.py` checks this (offline).
 - Not built yet: friends list, PWA install.
 - Settings and offline stats stay in the browser (localStorage); accounts, results and rankings live on the server.
 - The game rules in `js/game/rules.js` are shared by the browser and the server.

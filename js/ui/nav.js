@@ -8,8 +8,8 @@ function np(){$('#np').innerHTML=`<button class="npb" onclick="show('profile')" 
 /* Shows screen `id` (section #s-id) and runs its renderer, if it has one. */
 function show(id){
   CUR=id;if(Net.room&&id!='online'&&id!='game')Net.leave();if(Net.searching&&id!='online')Net.cancelQuick();$('#bk').style.visibility=id=='home'||id=='game'?'hidden':'visible';np();
-  if(id!='game'&&document.fullscreenElement){try{document.exitFullscreen()}catch{}}
-  document.body.classList.toggle('ing',id=='game');
+  if(id!='game'){unlockTurn();if(document.fullscreenElement){try{document.exitFullscreen()}catch{}}}
+  document.body.classList.toggle('ing',id=='game');fit();
   document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id=='s-'+id));scrollTo(0,0);
   ({home,online:onl,stats,profile,settings,board,admin}[id]||(()=>{}))()
 }

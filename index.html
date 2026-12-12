@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Hex</title>
 <meta name="description" content="Hex is a free online game of Hex: connect your two sides of the board before your opponent does. Play the computer, a friend on one screen, or other players online.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
 <link rel="icon" type="image/png" href="img/icon.png">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
@@ -28,19 +28,30 @@
   <section id="s-settings" class="scr"></section>
 
   <section id="s-game" class="scr">
-    <div id="gb"></div>
+    <div class="gtop"><div class="pl" id="pl1"></div><span class="vs" id="gvs">vs</span><div class="pl" id="pl2"></div></div>
+    <div id="gb">
+      <div class="bw">
+        <div id="bsvg"></div>
+        <div id="gstat" role="status" hidden></div>
+        <!-- Result: rises from the bottom of the board -->
+        <div id="ov">
+          <div class="card">
+            <h2 id="ot"></h2>
+            <p class="mu" id="osub"></p>
+            <div class="row">
+              <button class="p" onclick="rematch()">Rematch</button>
+              <button onclick="closeResult();leave()">Menu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <aside class="gside">
-      <div class="gh" id="gh"></div>
-      <div class="pl" id="pl1"></div>
-      <div class="pl" id="pl2"></div>
-      <div class="gst"><span id="status"></span><span class="mu" id="mvs"></span></div>
-      <button id="swb" class="p" onclick="swap()">Swap sides</button>
       <div class="gbar">
-        <button id="rsb" class="danger" onclick="(S.cr===false||confirm('Resign this game?'))&&resign()">Resign</button>
-        <button id="rb" onclick="roomsDrawer(true)" title="Browse rooms" aria-label="Browse rooms"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" />  <rect width="7" height="7" x="3" y="14" rx="1" />  <path d="M14 4h7" />  <path d="M14 9h7" />  <path d="M14 15h7" />  <path d="M14 20h7" /></svg></button>
-        <button onclick="gmenu()" title="Menu" aria-label="Menu"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16" />  <path d="M4 12h16" />  <path d="M4 19h16" /></svg></button>
-        <button id="ub" onclick="undo()" title="Undo" aria-label="Undo"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" />  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></svg></button>
-        <button id="cb" onclick="sheet()" title="Chat" aria-label="Chat"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg><b id="un"></b></button>
+        <button id="ub" onclick="undo()" aria-label="Undo"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></svg><span class="l">Undo</span></button>
+        <button id="cb" onclick="sheet()" aria-label="Chat"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg><span class="l">Chat</span><b id="un"></b></button>
+        <button id="rb" onclick="roomsDrawer(true)" aria-label="Browse rooms"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /><path d="M14 4h7" /><path d="M14 9h7" /><path d="M14 15h7" /><path d="M14 20h7" /></svg><span class="l">Rooms</span></button>
+        <button id="mb" onclick="gmenu()" aria-label="Game menu"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg><span class="l">Menu</span></button>
       </div>
       <div id="gchat"></div>
     </aside>
@@ -90,33 +101,20 @@
 
 </main>
 
-<!-- Result sheet shown after a game -->
-<div id="ov">
-  <div class="card">
-    <h2 id="ot"></h2>
-    <p class="mu" id="osub"></p>
-    <div class="row">
-      <button class="p" onclick="rematch()">Rematch</button>
-      <button onclick="closeResult();leave()">Menu</button>
-    </div>
+<!-- Overlay layer: result sheet, chat, game menu, rooms, confirm dialog, toast.
+     It follows the game's orientation (see body.rot in css/game.css), so nothing opens sideways. -->
+<div id="gl">
+  <div class="gs" id="gs" role="dialog" aria-label="Chat">
+    <div class="gs-h"><b>Chat</b><button class="ib" onclick="sheet()" aria-label="Close chat">&#10005;</button></div>
+    <div id="gslot"></div>
   </div>
-</div>
+  <div class="gs" id="gm" role="dialog" aria-label="Game menu"></div>
 
-<!-- In-game drawers -->
-<div class="gs" id="gs">
-  <div class="row" style="justify-content:space-between"><b>Chat</b><button onclick="sheet()">Close</button></div>
-  <div id="gslot"></div>
-</div>
-<div class="gs" id="gm">
-  <div class="row" style="justify-content:space-between"><b>Menu</b><button onclick="gmenu()">Close</button></div>
-  <div class="stack2" style="margin-top:1rem">
-    <button class="danger" onclick="gmenu();(S.cr===false||confirm('Resign this game?'))&&resign()">Resign game</button>
-    <button onclick="gmenu();leave()">Leave to menu</button>
-  </div>
-</div>
+  <aside id="rooms" class="rdw" aria-label="Open rooms"></aside>
 
-<aside id="rooms" class="rdw" aria-label="Open rooms"></aside>
-  <div id="toast"></div>
+  <div id="dlg" role="alertdialog" aria-modal="true"></div>
+  <div id="toast" role="status"></div>
+</div>
 
 <!-- Scripts: classic scripts, loaded in dependency order (no build step) -->
 <script src="js/core/utils.js"></script>
@@ -127,6 +125,9 @@
 <script src="js/game/board.js"></script>
 <script src="js/ui/icons.js"></script>
 <script src="js/ui/controls.js"></script>
+<script src="js/ui/flags.js"></script>
+<script src="js/ui/viewport.js"></script>
+<script src="js/ui/dialog.js"></script>
 <script src="js/net/api.js"></script>
 <script src="js/net/socket.js"></script>
 <script src="js/net/online.js"></script>

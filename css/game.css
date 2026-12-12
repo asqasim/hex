@@ -1,4 +1,5 @@
-/* Game screen: the board fills the table; a narrow column holds players, status, actions and (online) chat. */
+/* Game screen. Top: the two players (names, flags, clocks) around a quiet "vs". Middle: the board, with the turn
+   indicator and the result rising from its bottom-left corner (the empty corner of the rhombus). Right: a slim action rail. */
 #un {
   position: absolute;
   top: 2px;
@@ -14,6 +15,8 @@
 }
 body.ing {
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 body.ing header {
   display: none;
@@ -24,79 +27,94 @@ body.ing main {
 }
 #s-game.on {
   position: fixed;
-  inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 250px;
-  gap: 1rem;
-  padding: max(.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-}
-#gb {
-  min-width: 0;
-  min-height: 0;
-  display: grid;
-}
-#gb svg.bd {
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 20px 30px #000c);
+  height: var(--ah, 100dvh);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top rail" "board rail";
+  gap: .5rem .8rem;
+  padding: max(.6rem, var(--st)) max(.8rem, var(--sr)) max(.6rem, var(--sb)) max(.8rem, var(--sl));
 }
-.gside {
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-  justify-content: center;
-  min-height: 0;
+.gtop {
+  grid-area: top;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .7rem;
+  min-height: 30px;
 }
-.gh {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 0 2px;
-  font-size: 12px;
+.vs {
+  font: 600 12px var(--fc);
+  letter-spacing: .2em;
+  text-transform: uppercase;
   color: var(--mu);
-}
-.gh b {
-  color: var(--tx);
-  font-size: 13px;
+  min-width: 2.2rem;
+  text-align: center;
 }
 .pl {
+  --c: var(--ln);
+  position: relative;
   display: flex;
   align-items: center;
-  gap: .6rem;
-  height: 56px;
-  padding: 0 .6rem;
-  background: var(--pn);
-  border: 1px solid var(--ln2);
-  border-left: 4px solid var(--ln2);
-  border-radius: var(--rad);
-  color: var(--tx);
+  gap: .5rem;
+  min-width: 0;
+  max-width: 100%;
+  padding-bottom: 4px;
+  opacity: .5;
+  transition: opacity .2s;
+}
+#pl1 {
+  flex-direction: row-reverse;
+  justify-self: end;
+}
+#pl2 {
+  justify-self: start;
+}
+.pl::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--c);
+  transform: scaleX(0);
+  transition: transform .25s;
 }
 .pl.on {
-  background: #2b2f36;
-  border-color: var(--ln);
-  border-left-color: var(--c);
+  opacity: 1;
 }
-.pl .pn {
-  flex: 1;
+.pl.on::after {
+  transform: scaleX(1);
+}
+.pl .nm {
+  display: flex;
+  align-items: baseline;
+  gap: .3rem;
   min-width: 0;
-  display: grid;
-  line-height: 1.25;
 }
-.pl .pn b {
+.pl .nm b {
   font-weight: 600;
+  font-size: 15px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pl .pn small {
-  min-height: 14px;
+.pl .nm small {
+  flex: none;
   font-size: 11px;
   color: var(--mu);
 }
+.pl .nm small.bad {
+  color: var(--bad);
+}
 .pl .tm {
-  min-width: 2.6rem;
-  text-align: right;
-  font: 600 1.3rem var(--fc);
+  flex: none;
+  font: 600 1.05rem var(--fc);
   font-variant-numeric: tabular-nums;
 }
 .pl .tm.low {
@@ -105,62 +123,208 @@ body.ing main {
 .pl .tm:empty {
   display: none;
 }
-.pl .sc {
-  min-width: 1.2rem;
-  text-align: right;
-  font: 600 1.5rem var(--fc);
-  color: var(--mu);
+/* Avatars in the top bar: small, ringed in the player's colour */
+.pl .av {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: #2a2d33;
+  box-shadow: 0 0 0 2px var(--c);
 }
-.gst {
-  padding: .5rem .7rem;
-  background: var(--pn);
-  border: 1px solid var(--ln2);
-  border-left: 4px solid var(--c, var(--ln));
-  border-radius: var(--rad);
+body.sh .pl .av {
+  width: 22px;
+  height: 22px;
 }
-.gst.mine {
-  background: var(--c);
-  border-color: var(--c);
-  color: #fff;
+/* Difficulty picker on the setup screen: the four computer opponents */
+.ais {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .4rem;
 }
-.gst.mine .mu {
-  color: #ffffffcc;
-}
-.gst.done {
-  border-left-color: var(--hi);
-}
-#status {
-  display: block;
-  font-weight: 600;
-}
-#mvs {
-  display: block;
+.ais button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  height: auto;
+  padding: .5rem .2rem .4rem;
   font-size: 12px;
 }
-.gside [hidden] {
-  display: block;
-  visibility: hidden;
+.ais .av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px #ffffff22;
 }
-.gside .gbar [hidden], .gside #cb[hidden], #swb[hidden] {
+.ais button.p .av {
+  box-shadow: 0 0 0 2px var(--hit, #1d1308);
+}
+#gb {
+  grid-area: board;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.bw {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--ar, 1.7)));
+  aspect-ratio: var(--ar, 1.7);
+}
+#bsvg {
+  position: absolute;
+  inset: 0;
+}
+#bsvg svg.bd {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 20px 30px #000c);
+}
+/* Turn indicator and result: small, quiet, and they rise into place */
+#gstat {
+  position: absolute;
+  left: 2.5%;
+  bottom: 4%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  max-width: 46%;
+  padding: .3rem .7rem;
+  background: #0e0f11ee;
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  pointer-events: none;
+}
+#gstat[hidden] {
   display: none;
 }
-#swb {
-  height: 38px;
+#gstat.mine {
+  border-color: var(--c);
+}
+#gstat .d {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--c);
+}
+#gstat button {
+  pointer-events: auto;
+  flex: none;
+  min-height: 26px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+#gstat.up, #ov.on .card {
+  animation: rise .34s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes rise {
+  from {
+    transform: translateY(70%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+#ov {
+  position: absolute;
+  left: 2.5%;
+  bottom: 4%;
+  z-index: 5;
+  display: none;
+  pointer-events: none;
+}
+#ov.on {
+  display: block;
+}
+#ov .card {
+  pointer-events: auto;
+  display: grid;
+  grid-template-areas: "t" "s" "b";
+  gap: 0;
+  padding: .5rem .7rem .6rem;
+  text-align: left;
+  background: #0e0f11f2;
+  border-color: var(--ln);
+  box-shadow: 0 12px 30px #000a;
+}
+#ov h2 {
+  grid-area: t;
+  margin: 0;
+  font: 600 1.25rem var(--fc);
+  letter-spacing: .04em;
+}
+#ov[data-r=win] h2 {
+  color: var(--ok);
+}
+#ov[data-r=lose] h2 {
+  color: var(--bad);
+}
+#ov p {
+  grid-area: s;
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+#ov .row {
+  grid-area: b;
+  flex-wrap: nowrap;
+  margin: .5rem 0 0;
+}
+#ov .row button {
+  flex: 1;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 12px;
+}
+/* Action rail */
+.gside {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+#gchat {
+  display: none;
+}
+.gside [hidden] {
+  display: none;
 }
 .gbar {
   display: flex;
+  flex-direction: column;
   gap: .4rem;
 }
 .gbar button {
-  flex: 1;
-  height: 38px;
+  flex: none;
+  width: 52px;
+  height: 52px;
   padding: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   position: relative;
 }
-#rsb {
-  flex: 1.3;
+.gbar .l {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mu);
+  line-height: 1;
 }
 .gbar svg {
   width: 20px;
@@ -171,40 +335,118 @@ body.ing main {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-@media (max-height: 480px) {
-  #s-game.on {
-    grid-template-columns: minmax(0, 1fr) 210px;
-  }
-  .pl {
-    height: 46px;
-  }
-  .gbar button, #swb {
-    height: 34px;
-  }
+/* Short screens (phones in landscape, including upright phones playing sideways) */
+body.sh #s-game.on {
+  grid-template-columns: minmax(0, 1fr) 46px;
+  gap: .25rem .6rem;
+  padding-top: max(.35rem, var(--st));
+  padding-bottom: max(.35rem, var(--sb));
 }
+body.sh .gtop {
+  min-height: 26px;
+}
+body.sh .pl .nm b {
+  font-size: 14px;
+}
+body.sh .gbar button {
+  width: 46px;
+  height: 42px;
+}
+body.sh .gbar .l {
+  display: none;
+}
+body.sh #gstat {
+  padding: .22rem .6rem;
+  font-size: 12px;
+}
+body.sh #ov .card {
+  padding: .4rem .65rem;
+}
+body.sh #dlg .card {
+  padding: .9rem;
+}
+body.sh .gs, body.sh .rdw {
+  padding-top: max(.5rem, var(--st));
+}
+body.sh .gm-b {
+  gap: .4rem;
+  margin-top: .5rem;
+}
+body.sh .gm-b .big, body.sh .sw {
+  min-height: 40px;
+}
+/* Online game on a wide screen: the room chat is docked in the right-hand column under the actions */
+#s-game.wchat {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+.wchat .gside {
+  justify-content: flex-start;
+  gap: .5rem;
+}
+.wchat .gbar {
+  flex-direction: row;
+}
+.wchat .gbar button {
+  flex: 1;
+  width: auto;
+  height: 44px;
+}
+.wchat #gchat {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.wchat #gchat .chatc {
+  flex: 1;
+  height: auto;
+  margin: 0;
+}
+/* A tablet held upright: board on top, actions in a row under it */
 @media (orientation: portrait) and (min-width: 701px) {
   #s-game.on {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "board" "rail";
   }
-  .gside {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .gbar {
+    flex-direction: row;
   }
-  .gst, #swb, .gbar, .gh {
-    grid-column: 1 / -1;
+  .gbar button {
+    flex: 1;
+    width: auto;
+    height: 46px;
   }
 }
-@media (orientation: portrait) and (max-width: 700px) {
-  body.ing #s-game.on {
-    inset: auto;
-    top: 0;
-    left: 100dvw;
-    width: 100dvh;
-    height: 100dvw;
-    transform-origin: 0 0;
-    transform: rotate(90deg);
-  }
+/* An upright phone that cannot lock its orientation (iPhone Safari) plays the game sideways: the game and its overlay
+   layer (#gl) are rotated 90 degrees together, so chat, menu, rooms, dialogs and toasts open in the same orientation as the
+   board. The safe areas are remapped to match. Sheets dock on the left, which is the top of the phone, so the on-screen
+   keyboard never covers them. Where the browser can lock to landscape (Android Chrome) this is never needed. */
+body.rot {
+  --st: env(safe-area-inset-right, 0px);
+  --sr: env(safe-area-inset-bottom, 0px);
+  --sb: env(safe-area-inset-left, 0px);
+  --sl: env(safe-area-inset-top, 0px);
+}
+body.rot #s-game.on, body.rot #gl {
+  top: 0;
+  left: var(--aw, 100dvw);
+  width: var(--ah, 100dvh);
+  height: var(--aw, 100dvw);
+  transform-origin: 0 0;
+  transform: rotate(90deg);
+}
+body.rot .gs, body.rot .rdw {
+  right: auto;
+  left: 0;
+  width: min(380px, 100%, calc(var(--ah, 100dvh) - 280px));
+  border-left: 0;
+  border-right: 1px solid var(--ln);
+  box-shadow: 18px 0 40px #0009;
+  padding: max(.8rem, var(--st)) .8rem max(.8rem, var(--sb)) max(.8rem, var(--sl));
+}
+body.rot .rdw {
+  top: 0;
+  bottom: 0;
 }
 
 /* The board: wood surface (raster), carved hex cells, lacquer pieces (raster) */
@@ -237,7 +479,7 @@ svg.bd .c {
   stroke-width: 1.1;
   stroke-linejoin: round;
 }
-svg.act .c:not(.v1):not(.v2) {
+svg.mine .c:not(.v1):not(.v2) {
   cursor: pointer;
 }
 svg.bd .c.v1, svg.bd .c.v2 {
@@ -330,9 +572,3 @@ svg[data-turn="2"] .er {
   transition: opacity .25s;
 }
 
-/* Online game on a wide screen: the room chat is docked in the right-hand column */
-#gchat { display: none; }
-#s-game.wchat { grid-template-columns: minmax(0, 1fr) 320px; }
-.wchat .gside { justify-content: flex-start; }
-.wchat #gchat { display: flex; flex: 1; min-height: 0; }
-.wchat #gchat .chatc { flex: 1; height: auto; margin: 0; }

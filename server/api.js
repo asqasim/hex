@@ -6,7 +6,7 @@ const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
 const lobby = (env, path, body) => env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby' + path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined);
 /* Admins are listed by player ID (ADMIN_IDS). Email addresses are not verified, so only a verified Google email counts. */
 const isAdmin = (env, u) => String(env.ADMIN_IDS || '').split(',').map(s => s.trim()).includes(u.id) || (u.kind === 'google' && !!u.email && String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).includes(u.email.toLowerCase()));
-export const peer = u => ({ uid: u.id, name: u.name, av: u.avatar, rating: u.rating, kind: u.kind });
+export const peer = u => ({ uid: u.id, name: u.name, av: u.avatar, rating: u.rating, kind: u.kind, cc: u.hide_country ? '' : (u.country || '') });
 const view = (env, u, self) => ({
   id: u.id, name: u.name, avatar: u.avatar, country: u.hide_country && !self ? '' : u.country, hideCountry: !!u.hide_country, bio: u.bio,
   kind: u.kind, rating: u.rating, games: u.games, wins: u.wins, streak: u.streak, best: u.best_streak, created: u.created,

@@ -12,34 +12,53 @@ function startGame(c){
   G={cfg:c,...c,left:c.time||0,time:c.time||0,cells:new Uint8Array(c.n*c.n),turn:1,mv:[],sw:false,over:0,path:[],last:-1};
   show('game');render();aiMove();portraitHint()
 }
-/* Phones are happiest in landscape: ask for it, or just suggest it. */
-function portraitHint(){try{if(matchMedia('(orientation:portrait) and (max-width:700px)').matches){toast('Tip: turn your phone sideways for the best view');document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}}catch{}}
+/* Phones play in landscape for real: go fullscreen and lock the orientation, so the browser itself turns the game and
+   every dialog, keyboard and system bar follows. This needs a tap (startGame runs from one; for online games the first tap
+   on the board does it). Where the browser cannot lock the orientation (iPhone Safari), the CSS fallback in game.css
+   rotates the game instead (body.rot, see ui/viewport.js). */
+const phone=()=>matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=700;
+function portraitHint(){
+  if(!phone()||innerWidth>innerHeight||(screen.orientation&&/landscape/.test(screen.orientation.type)))return;
+  try{const d=document.documentElement,lock=()=>screen.orientation.lock('landscape');
+    (document.fullscreenElement?Promise.resolve():d.requestFullscreen({navigationUI:'hide'})).then(lock).then(()=>setTimeout(fit,200)).catch(()=>{})}catch{}
+}
+function unlockTurn(){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch{}}
+document.addEventListener('pointerdown',e=>{if(G&&$('#s-game').classList.contains('on')&&VP.rot&&e.target.closest&&e.target.closest('#gb'))portraitHint()},{capture:true});
 
 /* Online games dock the room chat in the right-hand column when there is room for it (wide landscape screens);
    on phones and small windows the chat stays a button that opens a drawer. Returns true when the chat is docked. */
 function placeChat(){
-  const inl=G.mode=='online'&&matchMedia('(min-width:900px) and (min-height:500px) and (orientation:landscape)').matches;
+  const inl=G.mode=='online'&&!VP.rot&&innerWidth>=900&&VP.h>=500&&innerWidth>VP.h;
   $('#s-game').classList.toggle('wchat',inl);
   if(inl){const s=$('#gchat'),c=chatEl();if(c.parentNode!==s){s.append(c);c.querySelector('#chat').scrollTop=1e9}$('#gs').classList.remove('on');UN=0;$('#un').textContent=''}
   return inl
 }
 function render(){
-  $('#gb').innerHTML=svgBoard(G.n,G.cells,G.path,G.last,human());
-  const svg=$('#gb svg');svg.style.setProperty('--turn',G.turn==1?'var(--r)':'var(--b)');svg.dataset.turn=G.over?0:G.turn; // board edge of the idle player fades
+  $('#bsvg').innerHTML=svgBoard(G.n,G.cells,G.path,G.last,human());
+  const svg=$('#bsvg svg'),vb=svg.viewBox.baseVal;$('#gb').style.setProperty('--ar',(vb.width/vb.height).toFixed(4));
+  svg.style.setProperty('--turn',G.turn==1?'var(--r)':'var(--b)');svg.dataset.turn=G.over?0:G.turn; // board edge of the idle player fades
   const on=G.mode=='online',mine=human()&&!G.over;
-  $('#gh').innerHTML=`<b>Game ${SESS.n+(G.over?0:1)}</b><span>${G.n} × ${G.n}${G.time?' · '+G.time+'s timer':''}${on?' · online':''}</span>`;
-  [1,2].forEach(p=>{const e=$('#pl'+p),c=p==1?'--r':'--b',act=!G.over&&G.turn==p;e.classList.toggle('on',act);e.style.setProperty('--c','var('+c+')');
-    e.innerHTML=`<span class="dot" style="background:var(${c})"></span><span class="pn"><b></b><small></small></span><span class="tm"></span><span class="sc">${SESS.w[idn(p)]}</span>`;
-    e.querySelector('b').textContent=G.names[p-1];
-    e.querySelector('small').textContent=!on?'':G.me==p?'You':G.me&&G.oppOff?'Disconnected':G.me?'':p==1?'Red':'Blue'});
-  clk();
-  const gst=$('.gst');gst.classList.toggle('mine',mine);gst.classList.toggle('done',!!G.over);gst.style.setProperty('--c',G.over?'var(--hi)':G.turn==1?'var(--r)':'var(--b)');
-  $('#status').textContent=G.over?`${G.names[G.over-1]} wins`:G.sw&&mine?'Swap available: take over the first move or play on.':on&&G.me?(mine?'Your move':`Waiting for ${G.names[G.turn-1]}`):`${G.names[G.turn-1]} to move`;
-  if(on&&G.oppOff&&!G.over)$('#status').textContent+=' (opponent disconnected)';
-  if(G.tut&&!G.over&&mine)$('#status').textContent=TUT[Math.min(G.mv.length>>1,3)];
-  $('#swb').hidden=!(G.sw&&mine);$('#ub').hidden=on||!!G.over;const inl=placeChat();$('#cb').hidden=!on||inl;$('#rsb').hidden=!on||!!G.over||!G.me;$('#rb').hidden=!on;
-  $('#mvs').textContent=G.last>=0?`Last move: ${G.cells[G.last]==1?'Red':'Blue'} ${String.fromCharCode(65+G.last%G.n)}${(G.last/G.n|0)+1}`:'No moves yet';
+  /* Top bar: both players, a quiet "vs" (the session score once a game has been played), the active player underlined. */
+  $('#gvs').textContent=SESS.n?SESS.w[idn(1)]+' – '+SESS.w[idn(2)]:'vs';
+  [1,2].forEach(p=>{const e=$('#pl'+p),c=p==1?'--r':'--b',act=!G.over&&G.turn==p,ai=G.mode=='ai'&&G.ai==p,av=ai?aiAv(G.lvl):on&&G.avs?avSvg(G.avs[p-1],G.names[p-1]):G.mode=='ai'?avSvg(S.av,G.names[p-1]):'',
+      tag=ai?AIA[G.lvl].lvl:!on?'':G.me==p?'you':G.me&&G.oppOff?'offline':'';
+    e.classList.toggle('on',act);e.style.setProperty('--c','var('+c+')');
+    e.innerHTML=`${av||`<span class="dot" style="background:var(${c})"></span>`}<span class="nm"><b></b>${flag(G.cc&&G.cc[p-1])}${tag?`<small${tag=='offline'?' class="bad"':''}>${tag}</small>`:''}</span><span class="tm"></span>`;
+    e.querySelector('b').textContent=G.names[p-1]});
+  clk();stat(on,mine);
+  $('#ub').hidden=on||!!G.over;const inl=placeChat();$('#cb').hidden=!on||inl;$('#rb').hidden=!on;
   document.title=!G.over&&human()&&document.hidden?'● Your move · Hex':'Hex'
+}
+/* The turn indicator: one short line that rises into place whenever it changes ("Your turn", "Waiting", "Your turn" + Swap). */
+function stat(on,mine){
+  const el=$('#gstat');if(G.over){el.hidden=true;el.dataset.k='';return}
+  const sw=G.sw&&mine,nm=G.names[G.turn-1],
+    t=G.tut&&mine?TUT[Math.min(G.mv.length>>1,3)]:on&&G.me?(mine?'Your turn':G.oppOff?'Opponent disconnected':'Waiting'):G.ai?(mine?'Your turn':'Waiting'):nm+'\u2019s turn',
+    k=t+'|'+sw+'|'+G.turn;
+  if(el.dataset.k===k&&!el.hidden)return;el.dataset.k=k;
+  el.innerHTML='<i class="d"></i><span></span>'+(sw?'<button id="swb" class="p" onclick="swap()">Swap</button>':'');
+  el.querySelector('span').textContent=t;el.style.setProperty('--c',G.turn==1?'var(--r)':'var(--b)');el.classList.toggle('mine',mine);
+  el.hidden=false;el.classList.remove('up');void el.offsetWidth;el.classList.add('up')
 }
 document.addEventListener('click',e=>{const t=e.target;if(!G||!t.dataset||t.dataset.i==null||!$('#s-game').classList.contains('on')||!human())return;place(+t.dataset.i)});
 function place(i){if(G.mode=='online'){if(human()&&!Net.send({t:'move',i}))toast('Reconnecting… try your move again in a moment');return}if(G.over||G.cells[i])return;G.cells[i]=G.turn;G.mv.push(i);G.last=i;G.sw=false;G.left=G.time;sfx(G.turn);
@@ -56,7 +75,7 @@ function end(w){
   G.over=w;G.path=winPath(G.cells,G.n,w)||[];sfx(w==G.ai?'lose':'win');
   if(G.mode!='online'){const b0=ACH.filter(a=>a[1]()).length;ST.push({t:Date.now(),mode:G.mode,n:G.n,lvl:G.lvl,win:G.mode=='ai'?w!=G.ai:null,w,mv:G.mv.slice()});LS.set('st',ST);if(ACH.filter(a=>a[1]()).length>b0)toast('Achievement unlocked!')}
   render();
-  $('#ot').textContent=G.ai?(w==G.ai?'You lost':'You won'):`${G.names[w-1]} wins`;
+  $('#ot').textContent=G.ai?(w==G.ai?'You lost':'You won'):`${G.names[w-1]} wins`;$('#ov').dataset.r=G.ai?(w==G.ai?'lose':'win'):'n';
   const f=G.cfg.flip,n=G.cfg.names;$('#osub').textContent=(f?n[1]:n[0])+'  '+SESS.w[0]+' – '+SESS.w[1]+'  '+(f?n[0]:n[1]);
   setTimeout(()=>$('#ov').classList.add('on'),900)
 }
@@ -68,13 +87,29 @@ function tut(){mode='ai';startGame({mode:'ai',n:7,time:0,swap:false,lvl:0,ai:2,n
 function tick(){if(G&&G.mode=='online'){if(!G.over&&G.time&&G.left>0&&$('#s-game').classList.contains('on')){G.left--;clk()}return}if(!G||G.over||!G.time||!$('#s-game').classList.contains('on')||!human())return;if(--G.left<=0)return end(3-G.turn);clk()}
 function clk(){[1,2].forEach(p=>{const t=$('#pl'+p+' .tm');if(!t)return;const a=!!G.time&&!G.over&&G.turn==p;t.textContent=a?G.left+'s':'';t.classList.toggle('low',a&&G.left<=10)})}
 function undo(){if(G.over||G.mode=='online'||!G.mv.length)return;let k=G.mv.length-1;if(G.ai&&k>0&&rpl(G.mv,k,G.n).turn==G.ai)k--;G.mv=G.mv.slice(0,k);const s=rpl(G.mv,k,G.n);G.cells=s.cells;G.turn=s.turn;G.last=s.last;G.sw=G.swap&&k==1;G.left=G.time;render();aiMove()}
-function gmenu(){$('#gm').classList.toggle('on')}
-function leave(){if(G&&G.mode=='online'){if(!G.over&&!confirm('Leave this game? You will lose it.'))return;Net.leave()}$('#gs').classList.remove('on');$('#gm').classList.remove('on');show('home')}
+/* Resign: asks first unless the player switched confirmations off in Settings. */
+function askResign(){const go=()=>resign();S.cr===false?go():ask('Resign this game?','The game ends and your opponent wins.','Resign',go,true)}
+function canResign(){return !!G&&!G.over&&(G.mode!='online'||!!G.me)}
+/* Game menu: one place for everything that is not a move. Rebuilt on every open so it always matches the game. */
+function gmenu(force){
+  const m=$('#gm');if(force===false||(force===undefined&&m.classList.contains('on')))return m.classList.remove('on');
+  const sw=(k,t)=>`<button class="sw" role="switch" aria-checked="${!!S[k]}" onclick="S.${k}=!S.${k};sv();gmenu(true)"><span>${t}</span><i></i></button>`;
+  m.innerHTML=`<div class="gs-h"><b>Menu</b><button class="ib" onclick="gmenu(false)" aria-label="Close menu">&#10005;</button></div>
+    <div class="gm-b"><button class="p big" onclick="gmenu(false)">Resume game</button>
+    <div class="gm-g">${sw('sfx','Sound')}${sw('hap','Vibration')}</div>
+    ${canResign()?'<button class="danger big" onclick="gmenu(false);askResign()">Resign game</button>':''}
+    <button class="big" onclick="gmenu(false);leave()">Leave to main menu</button></div>`;
+  m.classList.add('on');$('#gs').classList.remove('on');
+}
+function leave(){
+  const go=()=>{if(G&&G.mode=='online')Net.leave();$('#gs').classList.remove('on');$('#gm').classList.remove('on');show('home')};
+  if(G&&G.mode=='online'&&!G.over)ask('Leave this game?','You will lose it.','Leave',go,true);else go()
+}
 addEventListener('visibilitychange',()=>{if(!document.hidden)document.title='Hex'});
 addEventListener('resize',()=>{if(G&&$('#s-game').classList.contains('on'))render()});
 
 /* A translucent piece follows the pointer over the empty cells you may play. */
 (()=>{const gb=$('#gb'),off=g=>g&&g.setAttribute('display','none');
 gb.addEventListener('mousemove',e=>{const g=gb.querySelector('.ghost');if(!g)return;const t=e.target;
-  if(G&&t.dataset&&t.dataset.i!=null&&!G.cells[+t.dataset.i]&&human()){g.setAttribute('href','img/puck-'+(G.turn==1?'r':'b')+'.png');g.setAttribute('x',(+t.dataset.x-PUCK/2).toFixed(1));g.setAttribute('y',(+t.dataset.y-PUCK/2).toFixed(1));g.removeAttribute('display')}else off(g)});
+  if(G&&t.dataset&&t.dataset.i!=null&&!G.cells[+t.dataset.i]&&human()){g.setAttribute('href','img/puck-'+(G.turn==1?'r':'b')+'.png?v=2');g.setAttribute('x',(+t.dataset.x-PUCK/2).toFixed(1));g.setAttribute('y',(+t.dataset.y-PUCK/2).toFixed(1));g.removeAttribute('display')}else off(g)});
 gb.addEventListener('mouseleave',()=>off(gb.querySelector('.ghost')))})();

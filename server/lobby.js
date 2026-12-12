@@ -77,7 +77,7 @@ export class Lobby {
     if (Object.keys(this.rooms).length >= MAX_ROOMS || this.count() >= DAILY_GAMES)
       return json({ error: 'busy', message: 'Servers are busy right now. Try again soon, or play offline.' }, 503);
     const code = this.freshCode(), lid = rnd(8);
-    this.rooms[code] = { code, lid, uid: b.host.uid, host: b.host.name, public: +b.public, phase: 'lobby', n: b.s.n, tm: b.s.tm, swp: b.s.swp, rk: +b.rk, players: 1, spec: 0, ts: Date.now() };
+    this.rooms[code] = { code, lid, uid: b.host.uid, host: b.host.name, hcc: b.host.cc || '', public: +b.public, phase: 'lobby', n: b.s.n, tm: b.s.tm, swp: b.s.swp, rk: +b.rk, players: 1, spec: 0, ts: Date.now() };
     await this.persist(); await this.dirty();
     return json({ code });
   }
@@ -97,7 +97,7 @@ export class Lobby {
        id, so joining it takes the 6-character code from the host. Quick-match rooms (unl) are never listed. */
     const rooms = Object.values(this.rooms).filter(r => !r.unl && r.lid && !(r.phase === 'lobby' && r.away))     // a waiting room whose host has dropped is hidden until they return
       .sort((a, b) => (a.phase === 'lobby' && a.players < 2 ? 0 : 1) - (b.phase === 'lobby' && b.players < 2 ? 0 : 1) || b.ts - a.ts).slice(0, 40)
-      .map(r => ({ id: r.lid, ...(r.public ? { code: r.code } : { priv: 1 }), host: r.host, n: r.n, tm: r.tm, swp: r.swp, rk: r.rk, players: r.players, phase: r.phase, spec: r.spec || 0 }));
+      .map(r => ({ id: r.lid, ...(r.public ? { code: r.code } : { priv: 1 }), host: r.host, hcc: r.hcc || '', n: r.n, tm: r.tm, swp: r.swp, rk: r.rk, players: r.players, phase: r.phase, spec: r.spec || 0 }));
     return { t: 'lobby', online: this.users().size, rooms, queued: this.socks().filter(w => this.att(w).q).length };
   }
   broadcast() { const m = JSON.stringify(this.view()); for (const w of this.socks()) { try { w.send(m); } catch { } } }
@@ -124,8 +124,8 @@ export class Lobby {
   /* Opens the game room for a pair and tells both players. Returns false (and leaves both queued) if the room fails. */
   async pair(A, B, now) {
     const code = this.freshCode(), rk = A.a.q.rk;
-    const strip = a => ({ uid: a.uid, name: a.name, av: a.av, rating: a.rating, kind: a.kind });
-    this.rooms[code] = { code, uid: A.a.uid, host: A.a.name, public: 0, unl: 1, phase: 'lobby', ...QUICK, rk, players: 2, spec: 0, ts: now };
+    const strip = a => ({ uid: a.uid, name: a.name, av: a.av, rating: a.rating, kind: a.kind, cc: a.cc || '' });
+    this.rooms[code] = { code, uid: A.a.uid, host: A.a.name, hcc: A.a.cc || '', public: 0, unl: 1, phase: 'lobby', ...QUICK, rk, players: 2, spec: 0, ts: now };
     try {
       const r = await this.env.ROOM.get(this.env.ROOM.idFromName(code)).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code, host: strip(A.a), guest: strip(B.a), public: 0, rk, auto: 1, s: QUICK }) });
       if (!r.ok) throw new Error('status ' + r.status);

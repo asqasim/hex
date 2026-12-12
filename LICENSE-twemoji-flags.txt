@@ -1,0 +1,6 @@
+fonts/twemoji-country-flags.woff2
+
+A subset (country flags only) of the "Twemoji Mozilla" colour font (https://github.com/mozilla/twemoji-colr),
+packaged by country-flag-emoji-polyfill (MIT, (c) 2022 TalkJS).
+Twemoji graphics: Copyright 2020 Twitter, Inc and other contributors, licensed under CC-BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). The font's code is under the Apache License 2.0.

@@ -4,6 +4,8 @@
 @font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(../fonts/barlow-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(../fonts/barlow-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+/* Flag emoji for Windows (which has none): only the flag characters come from this font */
+@font-face { font-family: "Twemoji Country Flags"; font-display: swap; unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E007F; src: url(../fonts/twemoji-country-flags.woff2) format("woff2"); }
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -27,6 +29,11 @@
   --warn: #d9a441;
   --bad: #e07a76;
   --rad: 3px;
+  /* safe areas as the player sees them (top, right, bottom, left); body.rot remaps them for sideways play */
+  --st: env(safe-area-inset-top, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --sl: env(safe-area-inset-left, 0px);
   --font: Barlow, "Segoe UI", system-ui, sans-serif;
   --fc: "Barlow Condensed", Barlow, "Arial Narrow", sans-serif;
 }

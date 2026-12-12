@@ -41,7 +41,7 @@ export class Room {
     const { r } = this, g = r.g;
     return {
       code: r.code, public: r.public, rk: r.rk, auto: r.auto, s: r.s, phase: r.phase, flip: r.flip, gn: r.gn, host: r.host, sess: r.sess, rm: r.rematch,
-      seats: r.seats.map(s => s && { uid: s.uid, name: s.name, av: s.av, rating: s.rating, kind: s.kind, ready: s.ready, online: this.online(s.uid) }),
+      seats: r.seats.map(s => s && { uid: s.uid, name: s.name, av: s.av, cc: s.cc || '', rating: s.rating, kind: s.kind, ready: s.ready, online: this.online(s.uid) }),
       spec: this.socks().filter(w => w.deserializeAttachment().seat < 0).length,
       g: r.phase === 'lobby' ? null : { mv: g.mv, over: g.over, why: g.why || '', path: g.path || [], delta: g.delta || [0, 0], left: g.deadline ? Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000)) : 0 },
     };
@@ -52,7 +52,7 @@ export class Room {
   }
   notify(extra = {}) {
     const { r } = this;
-    const s = r ? { code: r.code, public: r.public, phase: r.phase, host: r.seats[0]?.name, n: r.s.n, tm: r.s.tm, swp: r.s.swp, rk: r.rk, players: r.seats.filter(Boolean).length, spec: this.socks().filter(w => (w.deserializeAttachment() || {}).seat < 0).length, away: r.seats[0] && !this.online(r.seats[0].uid) ? 1 : 0, ...extra } : { closed: 1, code: extra.code };
+    const s = r ? { code: r.code, public: r.public, phase: r.phase, host: r.seats[0]?.name, hcc: r.seats[0]?.cc || '', n: r.s.n, tm: r.s.tm, swp: r.s.swp, rk: r.rk, players: r.seats.filter(Boolean).length, spec: this.socks().filter(w => (w.deserializeAttachment() || {}).seat < 0).length, away: r.seats[0] && !this.online(r.seats[0].uid) ? 1 : 0, ...extra } : { closed: 1, code: extra.code };
     this.ctx.waitUntil(this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).fetch('https://lobby/update', { method: 'POST', body: JSON.stringify(s) }));
   }
   async commit(extra) { await this.save(); await this.schedule(); this.broadcast(); this.notify(extra); }
@@ -91,7 +91,7 @@ export class Room {
     const adm = this.admit(p); if (adm.reject) return reject(adm.reject[0], adm.reject[1]);
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ uid: p.uid, name: p.name, seat: adm.seat });
+    server.serializeAttachment({ uid: p.uid, name: p.name, cc: p.cc || '', seat: adm.seat });
     await this.joined(server, adm.seat);
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'hex' } });
   }
@@ -103,7 +103,7 @@ export class Room {
     let seat = r.seats.findIndex(s => s && s.uid === p.uid);
     if (seat < 0 && r.phase === 'lobby' && !r.seats[1] && p.uid !== r.host) { seat = 1; r.seats[1] = { ...p, ready: !!r.auto }; }
     if (seat < 0 && this.socks().filter(w => w.deserializeAttachment().seat < 0).length >= MAX_SPEC) return { reject: [4409, 'Room is full'] };
-    if (seat >= 0) { delete r.dc[p.uid]; r.seats[seat] = { ...r.seats[seat], name: p.name, av: p.av, rating: p.rating }; }
+    if (seat >= 0) { delete r.dc[p.uid]; r.seats[seat] = { ...r.seats[seat], name: p.name, av: p.av, cc: p.cc || '', rating: p.rating }; }
     return { seat };
   }
   /* Runs once a connection (of either kind) is attached: chat history, automatic start of a quick match, state to everyone. */
@@ -121,7 +121,7 @@ export class Room {
     if (b.sid && (!vs || vs.att.uid !== p.uid)) return json({ reset: 1, msgs: [] });       // we forgot this connection: start over
     if (!vs) {
       const adm = this.admit(p); if (adm.reject) return json({ msgs: [], closed: { code: adm.reject[0], reason: adm.reject[1] } });
-      vs = new VSock({ uid: p.uid, name: p.name, seat: adm.seat }); this.v.set(vs.sid, vs);
+      vs = new VSock({ uid: p.uid, name: p.name, cc: p.cc || '', seat: adm.seat }); this.v.set(vs.sid, vs);
       await this.joined(vs, adm.seat);
     }
     if (b.close) { this.v.delete(vs.sid); await this.webSocketClose(vs); return json({ ok: 1, msgs: [] }); }
@@ -164,7 +164,7 @@ export class Room {
     if (last && last.text === text && now - last.ts < 10000) { this.strike(a.uid); return; }
     this.lastMsg[a.uid] = { text, ts: now };
     if (flagged) this.strike(a.uid);
-    const msg = { id: now + rnd(3), uid: a.uid, name: a.name, text, reply: cleanChat(m.reply).text.slice(0, 80), ts: now, spec: a.seat < 0 };
+    const msg = { id: now + rnd(3), uid: a.uid, name: a.name, cc: a.cc || '', text, reply: cleanChat(m.reply).text.slice(0, 80), ts: now, spec: a.seat < 0 };
     r.chat.push(msg); if (r.chat.length > 40) r.chat.shift();
     await this.save();
     for (const w of this.socks()) if (!(msg.spec && w.deserializeAttachment().seat >= 0)) this.send(w, { t: 'chat', m: msg });

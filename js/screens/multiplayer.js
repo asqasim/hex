@@ -61,12 +61,15 @@ const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
    you are playing counts as a forfeit, so that asks first. */
 function goRoom(c) {
   if (Net.busy || Net.joining || (RS && RS.room.code === c)) return;
-  if (G && G.mode === 'online' && CUR === 'game' && G.me && !G.over && !confirm('Leave this game and join another room? Leaving counts as a loss.')) return;
-  if (Net.room) Net.leave();
-  if (G && G.mode === 'online') { G = null; closeResult(); }
-  Net.note = ''; Net.ask = ''; roomsDrawer(false);
-  if (CUR !== 'online') show('online');
-  Net.join(c);
+  const go = () => {
+    if (Net.room) Net.leave();
+    if (G && G.mode === 'online') { G = null; closeResult(); }
+    Net.note = ''; Net.ask = ''; roomsDrawer(false);
+    if (CUR !== 'online') show('online');
+    Net.join(c);
+  };
+  if (G && G.mode === 'online' && CUR === 'game' && G.me && !G.over) ask('Leave this game and join another room?', 'Leaving counts as a loss.', 'Leave and join', go, true);
+  else go();
 }
 const mpOpen = goRoom;
 /* A private room is listed with a lock; its Join asks for the 6-character code first. */
@@ -87,7 +90,7 @@ function roomsDrawer(on) {
 function drawRooms() {
   const d = $('#rooms'); if (!d.classList.contains('on')) return;
   const dc = $('#dcode'), typed = dc ? dc.value : '', ak = $('#ask'), askv = ak ? ak.value : '', fa = ak && document.activeElement === ak, fd = dc && document.activeElement === dc;
-  const rows = Net.rooms.map(r => `<div class="rd-r ${isMine(r) ? 'cur' : ''}"><div class="rd-i"><b>${esc(r.host || '?')}${r.priv ? `<span class="lk" title="Private">${I.lock}</span>` : ''}</b><span>${r.n} × ${r.n} · ${tf(r.tm)} · ${r.rk ? 'Ranked' : 'Casual'} · ${r.players}/2${r.spec ? ' +' + r.spec : ''}</span></div>${rowAct(r)}</div>`).join('') || '<p class="mu rd-e">No open rooms</p>';
+  const rows = Net.rooms.map(r => `<div class="rd-r ${isMine(r) ? 'cur' : ''}"><div class="rd-i"><b>${esc(r.host || '?')}${flag(r.hcc)}${r.priv ? `<span class="lk" title="Private">${I.lock}</span>` : ''}</b><span>${r.n} × ${r.n} · ${tf(r.tm)} · ${r.rk ? 'Ranked' : 'Casual'} · ${r.players}/2${r.spec ? ' +' + r.spec : ''}</span></div>${rowAct(r)}</div>`).join('') || '<p class="mu rd-e">No open rooms</p>';
   d.innerHTML = `<div class="rd-h"><b>Rooms</b><span class="mu">${Net.rooms.length}</span><button class="ib" onclick="roomsDrawer(false)" title="Close" aria-label="Close">${I.x}</button></div><div class="rd-b">${rows}</div><div class="rd-f"><span class="lb">Join by code</span><div class="row"><input id="dcode" placeholder="Code" maxlength="8" autocomplete="off" autocapitalize="characters" onkeydown="if(event.key=='Enter')drawerGo()"><button onclick="drawerGo()">Join</button></div></div>`;
   if (typed) $('#dcode').value = typed; if (fd) $('#dcode').focus();
   if (askv && $('#ask')) $('#ask').value = askv; if (fa && $('#ask')) $('#ask').focus();
@@ -137,7 +140,7 @@ function roomRows() {
   return Net.rooms.map(r => {
     const key = r.code || r.id;
     return `<tr data-c="${key}" class="${Net.sel === key ? 'sel' : ''}" onclick="mpSel('${key}')" ondblclick="${r.priv ? `mpAsk('${r.id}')` : `goRoom('${key}')`}">
-      <td>${esc(r.host || '?')}${r.priv ? `<span class="lk" title="Private: needs the room code">${I.lock}</span>` : ''}</td><td>${r.n} × ${r.n}</td><td>${tf(r.tm)}</td><td class="hm">${r.rk ? 'Ranked' : 'Casual'}</td><td>${r.players}/2${r.spec ? ' +' + r.spec : ''}</td>
+      <td>${esc(r.host || '?')}${flag(r.hcc)}${r.priv ? `<span class="lk" title="Private: needs the room code">${I.lock}</span>` : ''}</td><td>${r.n} × ${r.n}</td><td>${tf(r.tm)}</td><td class="hm">${r.rk ? 'Ranked' : 'Casual'}</td><td>${r.players}/2${r.spec ? ' +' + r.spec : ''}</td>
       <td class="mp-act">${rowAct(r)}</td></tr>`;
   }).join('');
 }
@@ -155,11 +158,13 @@ function searchPane() {
   const late = Date.now() - Net.qAt >= 20000;
   return `<div class="mp-blk"><b>Finding a player…</b><span class="mu" id="qel">${qTxt()}</span><button onclick="Net.cancelQuick()">Stop searching</button></div>${late ? `<div class="mp-blk"><span class="lb">No opponent yet</span><button onclick="mpForm(true,1)">Open a public room…</button><button onclick="setup('ai')">Play the computer</button></div>` : ''}`;
 }
-/* One player row: avatar, name, colour, and a clear state chip (Host / Ready / Not ready / Offline). An empty seat invites someone in. */
+/* One player: avatar, name with country flag, colour and rating; a quiet status word (Host / Ready / Not ready / Offline) on the right.
+   An empty seat invites someone in. */
 function seatRow(s, color, i, host) {
-  if (!s) return `<div class="seat empty"><span class="av" style="--a:#3c4048">?</span><span class="sn"><b>Waiting for an opponent<i class="dots" aria-hidden="true"></i></b><small>${dt(color == 'Red' ? '--r' : '--b')}${color}</small></span></div>`;
+  const cd = dt(color == 'Red' ? '--r' : '--b');
+  if (!s) return `<div class="seat empty"><span class="av" style="--a:#3c4048">?</span><span class="sn"><b>Waiting for an opponent<i class="dots" aria-hidden="true"></i></b><small>${cd}${color}</small></span></div>`;
   const st = i === 0 ? ['Host', 'host'] : !s.online ? ['Offline', 'off'] : s.ready ? ['Ready', 'rd'] : ['Not ready', 'nr'];
-  return `<div class="seat ${st[1]}">${avSvg(s.av, s.name)}<span class="sn"><b>${esc(s.name)}</b><small>${dt(color == 'Red' ? '--r' : '--b')}${color}${s.kind != 'guest' ? ' · ' + s.rating : ''}</small></span><span class="chip ${st[1]}">${st[0]}</span>${host && i === 1 ? `<button class="x" title="Remove ${esc(s.name)}" aria-label="Remove ${esc(s.name)}" onclick="Net.send({t:'kick'})">×</button>` : ''}</div>`;
+  return `<div class="seat ${st[1]}">${avSvg(s.av, s.name)}<span class="sn"><b>${esc(s.name)}${flag(s.cc)}</b><small>${cd}${color}${s.kind != 'guest' ? ' · ' + s.rating : ''}</small></span><span class="stt">${st[0]}</span>${host && i === 1 ? `<button class="x" title="Remove ${esc(s.name)}" aria-label="Remove ${esc(s.name)}" onclick="Net.send({t:'kick'})">×</button>` : ''}</div>`;
 }
 function setRoom(k, v) {
   const r = RS.room, s = { ...r.s }; let pub = r.public, rk = r.rk;
@@ -190,7 +195,7 @@ function roomView() {
   const ib = (fn, ttl, ic, cls = '', extra = '') => `<button class="ib ${cls}" onclick="${fn}" title="${ttl}" aria-label="${ttl}">${ic}${extra}</button>`;
   return `<div class="rv-bar"><button class="codebtn" onclick="copyCode()" title="Copy room code" aria-label="Copy room code ${r.code}"><b>${r.code}</b>${I.copy}</button>${ib('shareRoom()', 'Copy invite link', I.share)}<span class="sp"></span>${r.spec ? `<span class="chip">${r.spec} watching</span>` : ''}${ib('roomsDrawer(true)', 'Browse rooms', I.rooms, '', Net.rooms.length ? `<i class="cnt">${Net.rooms.length}</i>` : '')}${ib('togSettings()', 'Room settings', I.gear, Net.setOpen ? 'on' : '')}${ib('roomLeave()', lv, I.exit, 'danger')}</div>
     ${Net.setOpen ? settingsPanel(r, host) : ''}
-    <div class="seats">${seatRow(r.seats[0], 'Red', 0, host)}${seatRow(o, 'Blue', 1, host)}</div>
+    <div class="seats">${seatRow(r.seats[0], 'Red', 0, host)}<span class="vs">vs</span>${seatRow(o, 'Blue', 1, host)}</div>
     <div class="ra">${main}<span class="hint">${hint}</span></div>
     <div id="cslot"></div>`;
 }

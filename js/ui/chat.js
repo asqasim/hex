@@ -4,7 +4,7 @@ let CH, UN = 0, MSGS = []; const muted = new Set();   // MSGS keeps messages tha
 function chatEl() {
   if (CH) return CH;
   CH = document.createElement('div'); CH.className = 'chatc';
-  CH.innerHTML = '<div class="msgs" id="chat"></div><div id="rep" class="rp"></div><div class="cmp"><input id="msg" maxlength="300" placeholder="Message" autocomplete="off" onkeydown="if(event.key==\'Enter\')send()"><button class="p" onclick="send()" aria-label="Send">' + I.send + '</button></div>';
+  CH.innerHTML = '<div class="msgs" id="chat"></div><div id="rep" class="rp"></div><div class="cmp"><input id="msg" maxlength="300" placeholder="Message" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==\'Enter\')send()"><button class="p" onclick="send()" aria-label="Send">' + I.send + '</button></div>';
   MSGS.forEach(m => drawMsg(m, false));
   return CH;
 }
@@ -18,7 +18,7 @@ function drawMsg(m, live) {
   const box = CH.querySelector('#chat'), me = API.user && m.uid === API.user.id, d = document.createElement('div');
   d.className = 'b' + (me ? ' me' : '');
   d.innerHTML = (me ? '' : '<small class="who"></small>') + (m.reply ? '<q></q>' : '') + '<span class="tx"></span><small class="ts"></small><div class="act"></div>';
-  if (!me) d.querySelector('.who').textContent = m.name;
+  if (!me) { const w = d.querySelector('.who'); w.textContent = m.name; w.insertAdjacentHTML('beforeend', flag(m.cc)); }
   if (m.reply) d.querySelector('q').textContent = m.reply;
   d.querySelector('.tx').textContent = m.text;
   d.querySelector('.ts').textContent = new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -32,4 +32,4 @@ function drawMsg(m, live) {
 function reportUser(m) { API.call('POST', '/api/report', { target: m.uid, room: RS && RS.room.code, reason: 'chat' }).then(() => toast('Report sent. Thank you.')).catch(e => toast(e.message)); }
 function setRep(w, t) { reply = w + ': ' + t.slice(0, 60); $('#rep').innerHTML = '<span></span><button aria-label="Cancel reply">✕</button>'; $('#rep span').textContent = 'Replying to ' + reply; $('#rep button').onclick = () => { reply = null; $('#rep').innerHTML = ''; }; $('#msg').focus(); }
 function send() { const t = $('#msg').value.trim(); if (!t) return; Net.send({ t: 'chat', text: t, reply }); reply = null; $('#rep').innerHTML = ''; $('#msg').value = ''; }
-function sheet() { const g = $('#gs'); if (!g.classList.contains('on')) $('#gslot').append(chatEl()); g.classList.toggle('on'); UN = 0; $('#un').textContent = ''; }
+function sheet() { const g = $('#gs'); if (!g.classList.contains('on')) { $('#gslot').append(chatEl()); $('#gm').classList.remove('on'); } g.classList.toggle('on'); UN = 0; $('#un').textContent = ''; if (g.classList.contains('on')) { const m = $('#chat'); if (m) m.scrollTop = 1e9; } }

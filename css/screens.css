@@ -477,7 +477,7 @@
 .mp-act button .mi, .rd-r button .mi { width: 13px; height: 13px; }
 .ask { display: inline-flex; gap: 4px; }
 .ask input { width: 78px; min-height: 26px !important; height: 26px !important; letter-spacing: .12em; text-transform: uppercase; }
-.rdw { position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: min(360px, 100%); display: none; flex-direction: column; background: var(--pn); border-left: 1px solid var(--ln); box-shadow: -18px 0 40px #0009; }
+.rdw { z-index: 10; width: min(360px, 100%); }
 .rdw.on { display: flex; }
 .rd-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--ln2); }
 .rd-h b { flex: 1; }
@@ -492,3 +492,21 @@
 .rd-f .row { flex-wrap: nowrap; }
 .rd-f input { flex: 1; min-width: 0; letter-spacing: .12em; text-transform: uppercase; }
 @media (max-width: 640px) { .rv .seats { grid-template-columns: 1fr; } .rv .ra { flex-wrap: wrap; } }
+
+/* Room seats: two names around a quiet "vs"; no boxes, no chips */
+.rv .seats { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.rv .seat { padding: 4px 2px; background: none; border: 0; border-bottom: 2px solid var(--ln2); border-radius: 0; gap: 10px; }
+.rv .seat.rd { border-bottom-color: var(--ok); }
+.rv .seat.nr { border-bottom-color: var(--warn); }
+.rv .seat.off { border-bottom-color: var(--bad); }
+.rv .seat.host { border-bottom-color: var(--hi); }
+.rv .seat.empty { border: 0; border-bottom: 2px dashed var(--ln); background: none; }
+.rv .seat .av { width: 28px; height: 28px; font-size: 14px; }
+.rv .seat .sn b { font-size: 15px; }
+.rv .seat .stt { flex: none; font-size: 12px; color: var(--mu); }
+.rv .seat.rd .stt { color: var(--ok); }
+.rv .seat.nr .stt { color: var(--warn); }
+.rv .seat.off .stt { color: var(--bad); }
+.rv .seat.host .stt { color: var(--hi); }
+.seats .vs { padding: 0; }
+@media (max-width: 640px) { .rv .seats { grid-template-columns: 1fr; gap: 6px; } .seats .vs { display: none; } }

@@ -9,7 +9,7 @@ async function board(p = '') {   // p: id prefix of the containers (#<p>lt tabs,
   T.innerHTML = '<tr><td class="mu">Loading…';
   try {
     const { rows } = await API.call('GET', '/api/leaderboard?scope=' + (lt == 'Weekly' ? 'weekly' : 'global') + (lt == 'My country' ? '&country=' + encodeURIComponent(S.country) : ''));
-    T.innerHTML = rows.length ? '<tr><th>#<th>Player<th>Rating<th>Wins</tr>' + rows.map(r => `<tr${API.user && r.id == API.user.id ? ' style="font-weight:700"' : ''}><td>${r.rank}<td>${esc(r.name)} <span class="mu">${esc(r.country)}</span><td>${r.rating}<td>${r.wins}</tr>`).join('') : '<tr><td class="mu">No ranked games yet. Sign in and play a ranked game to appear here.';
+    T.innerHTML = rows.length ? '<tr><th>#<th>Player<th>Rating<th>Wins</tr>' + rows.map(r => `<tr${API.user && r.id == API.user.id ? ' style="font-weight:700"' : ''}><td>${r.rank}<td>${esc(r.name)}${flag(r.country)}<td>${r.rating}<td>${r.wins}</tr>`).join('') : '<tr><td class="mu">No ranked games yet. Sign in and play a ranked game to appear here.';
   } catch (e) { T.innerHTML = '<tr><td class="mu">' + esc(e.message); }
 }
 async function admin() {
