@@ -459,7 +459,7 @@ body.sh #ov .row button {
 body.sh #dlg .card {
   padding: .9rem;
 }
-body.sh .gs, body.sh .rdw {
+body.sh .gs {
   padding-top: max(.5rem, var(--st));
 }
 body.sh .gm-b {
@@ -517,7 +517,7 @@ body.rot #s-game.on, body.rot #gl {
   transform-origin: 0 0;
   transform: rotate(90deg);
 }
-body.rot .gs, body.rot .rdw {
+body.rot .gs {
   right: auto;
   left: 0;
   width: min(380px, 100%, calc(var(--ah, 100dvh) - 280px));
@@ -525,10 +525,6 @@ body.rot .gs, body.rot .rdw {
   border-right: 1px solid var(--ln);
   box-shadow: 18px 0 40px #0009;
   padding: max(.8rem, var(--st)) .8rem max(.8rem, var(--sb)) max(.8rem, var(--sl));
-}
-body.rot .rdw {
-  top: 0;
-  bottom: 0;
 }
 
 /* The board: wood surface (raster), carved hex cells, lacquer pieces (raster) */

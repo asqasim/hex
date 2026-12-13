@@ -13,4 +13,4 @@ function show(id){
   document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id=='s-'+id));scrollTo(0,0);
   ({home,online:onl,stats,settings,board,admin}[id]||(()=>{}))()
 }
-const back=()=>show(BK[CUR]||'home');
+const back=()=>{if(CUR=='online'&&inLobbyRoom())return leaveRoom();show(BK[CUR]||'home')};

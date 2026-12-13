@@ -40,5 +40,25 @@ with sync_playwright() as p:
     pg2.keyboard.press("Escape"); check("Escape closes the card", pg2.evaluate("!$('#pf').classList.contains('on')"))
     pg2.evaluate("pfEdit()"); check("edit mode offers the whole gallery (232) and no upload", pg2.evaluate("document.querySelectorAll('#pf [data-a]').length") == 232 and pg2.evaluate("!document.querySelector('#pf input[type=file]')"))
     check("flag shows the country name on hover", pg2.evaluate("(()=>{const d=document.createElement('div');d.innerHTML=flag('Pakistan');return d.firstChild.title==='Pakistan' && d.firstChild.textContent.length>0 && flag('Nowhere')===''})()"))
+
+    # ---- online screens (fake server state, no backend needed) ----
+    SETUP = """(()=>{API.ok=true;API.user={id:'u1',name:'Ayesha',kind:'google',games:3,wins:1,rating:1500};API.call=async()=>({rows:[],top:[]});Net.lobby={};Net.live=true;Net.online=7;
+      Net.rooms=[{id:'r1',code:'AB2CD3',host:'Kenji',hcc:'Japan',n:11,tm:30,rk:1,players:1,phase:'lobby',spec:0},{id:'r2',priv:1,host:'Sara',hcc:'UK',n:9,tm:0,rk:0,players:1,phase:'lobby',spec:0}];
+      Net.tab='lobbies';show('online');onl()})()"""
+    ROOM = """(seat,o)=>{Net.room='K7QP92';RS={you:{seat},room:{code:'K7QP92',phase:'lobby',public:1,rk:0,spec:0,s:{n:11,tm:30,swp:1},seats:[{uid:'u1',name:'Ayesha',cc:'Pakistan',av:'a5',online:true,kind:'google',rating:1500,ready:true},o]}};Net.leave=()=>{Net.room=null;RS=null};Net.refresh=()=>onl();onl()}"""
+    pg3 = br.new_context(viewport={"width": 1000, "height": 600}).new_page(); pg3.goto(B); pg3.evaluate(SETUP)
+    pg3.evaluate("document.querySelector('[onclick*=\"mpForm(true)\"]').click()")
+    pg3.evaluate("mpTab('board')")
+    check("Leaderboard tab keeps the Play panel (and an open Create form)", pg3.evaluate("!!document.querySelector('aside.mp-side') && !!document.querySelector('.mp-form') && document.querySelector('#mp-main').innerText.length > 0"))
+    pg3.evaluate("mpTab('lobbies');mpForm(false)")
+    check("Play panel is a separate column from the tabs", pg3.evaluate("(()=>{const a=document.querySelector('aside.mp-side').getBoundingClientRect(),m=document.querySelector('.mp-main').getBoundingClientRect();return a.left >= m.right - 2 && !document.querySelector('.mp-main').contains(document.querySelector('aside.mp-side'))})()"))
+    pg3.evaluate("(" + ROOM + ")(1,{uid:'u2',name:'Kenji',cc:'Japan',av:'a40',online:true,kind:'guest',rating:0,ready:false})")
+    pg3.evaluate("RS.room.seats=[RS.room.seats[1],RS.room.seats[0]];RS.room.seats[1].ready=false;onl()")
+    check("guest sees an I'm ready button in the bottom action bar", pg3.evaluate("/ready/i.test(document.querySelector('.rv-act .rv-go').innerText)"))
+    pg3.evaluate("roomsDrawer(true)")
+    check("rooms icon opens the full lobbies list in a window", pg3.evaluate("document.querySelectorAll('#rooms tbody tr[data-c]').length === 2 && !!document.querySelector('#rooms thead th')"))
+    pg3.keyboard.press("Escape"); check("Escape closes the lobbies window", pg3.evaluate("!$('#rooms').classList.contains('on')"))
+    pg3.click("#bk"); pg3.wait_for_timeout(200)
+    check("Back from a waiting room lands on the lobbies", pg3.evaluate("!document.querySelector('#rv') && !!document.querySelector('#mp-lt.on')"))
     br.close()
 print(f"\n{ok} passed, {fail} failed, page errors: {errs}"); raise SystemExit(1 if fail or errs else 0)

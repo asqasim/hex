@@ -53,8 +53,14 @@ function paintDiag(rows) {
 }
 function showDiag() { const d = $('#diag'); if (d && DIAG) d.innerHTML = DIAG + `<div class="row" style="margin-top:.5rem"><button onclick="try{navigator.clipboard.writeText(DIAGT);toast('Report copied')}catch{toast('Could not copy')}">Copy report</button></div>`; }
 const netText = () => Net.live ? 'Connected' + (Sock.wsOk === false ? ' (compatibility mode)' : '') : Net.lobby ? 'Connecting to the lobby…' : 'Lobby not connected';
-function mpTab(t) { Net.tab = t; Net.dlg = false; onl(); }
-function mpSel(c) { Net.sel = c; document.querySelectorAll('#s-online tr[data-c]').forEach(r => r.classList.toggle('sel', r.dataset.c === c)); }
+/* Switching tabs swaps only the left panel. The Play panel (create room, quick play, join by code, your room) stays exactly as it is. */
+function mpTab(t) {
+  Net.tab = t;
+  document.querySelectorAll('#s-online .mp-tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  const m = $('#mp-main'); if (m) m.innerHTML = t === 'board' ? boardPanel() : lobbyList();
+  if (t === 'board') board('m');
+}
+function mpSel(c) { Net.sel = c; document.querySelectorAll('#s-online tr[data-c], #rooms tr[data-c]').forEach(r => r.classList.toggle('sel', r.dataset.c === c)); }
 const normCode = v => String(v || '').trim().toUpperCase().replace(/[\s-]/g, '');
 const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
 /* Join a room by its code from anywhere (list, drawer, code box). Leaving a room you are in is part of it; leaving a game
@@ -73,8 +79,9 @@ function goRoom(c) {
 }
 const mpOpen = goRoom;
 /* A private room is listed with a lock; its Join asks for the 6-character code first. */
-function mpAsk(id) { Net.ask = id; mpLive(true); const f = $('#ask'); if (f) f.focus(); }
-function askGo() { const c = normCode($('#ask').value); if (!CODE_OK.test(c)) return toast('Codes are 6 letters or digits'); goRoom(c); }
+const askEl = () => document.querySelector('#rooms.on #ask') || $('#ask');
+function mpAsk(id) { Net.ask = id; mpLive(true); const f = askEl(); if (f) f.focus(); }
+function askGo() { const c = normCode(askEl().value); if (!CODE_OK.test(c)) return toast('Codes are 6 letters or digits'); goRoom(c); }
 const isMine = r => !!RS && (r.code ? r.code === RS.room.code : !RS.room.public && r.host === (RS.room.seats[0] || {}).name && r.n === RS.room.s.n);
 function rowAct(r) {
   const open = r.phase === 'lobby' && r.players < 2, key = r.code || r.id;
@@ -82,18 +89,27 @@ function rowAct(r) {
   if (r.priv) return Net.ask === r.id ? `<span class="ask"><input id="ask" maxlength="8" placeholder="Code" autocomplete="off" autocapitalize="characters" onclick="event.stopPropagation()" onkeydown="if(event.key=='Enter')askGo()"><button class="p" onclick="event.stopPropagation();askGo()">Go</button></span>` : `<button ${open ? 'class="p"' : ''} onclick="event.stopPropagation();mpAsk('${r.id}')">${I.lock}${open ? 'Join' : 'Watch'}</button>`;
   return `<button ${open ? 'class="p"' : ''} onclick="event.stopPropagation();goRoom('${key}')">${open ? 'Join' : 'Watch'}</button>`;
 }
-/* The browse-rooms drawer: reachable from the room screen and from inside a game, so you can look around without leaving. */
+/* The lobbies window: opens from the room screen and from inside a game, so you can look around without leaving. It is the same
+   list as the Lobbies tab (same columns, same Join / Watch / private-code behaviour), in a window of its own. */
+const lobbyHead = '<thead><tr><th>Host<th>Board<th>Timer<th class="hm">Mode<th>Players<th class="mp-act"></tr></thead>';
+const lobbyList = () => `<div class="mp-list"><table>${lobbyHead}<tbody>${roomRows()}</tbody></table></div>`;
 function roomsDrawer(on) {
   const d = $('#rooms'); Net.rdOpen = on; d.classList.toggle('on', on);
-  if (on) { if (!Net.lobby) Net.connectLobby(); Net.ask = ''; drawRooms(); } else d.innerHTML = '';
+  if (on) { if (!Net.lobby) Net.connectLobby(); Net.ask = ''; d.onclick = e => { if (e.target === d) roomsDrawer(false); }; d.innerHTML = lobbyWindow(); }
+  else d.innerHTML = '';
 }
+function lobbyWindow() {
+  return `<div class="card lob" role="dialog" aria-label="Lobbies">
+    <div class="lob-h"><b>Lobbies</b><span class="mu" id="lob-n">${Net.rooms.length} open</span><button class="ib" onclick="roomsDrawer(false)" title="Close" aria-label="Close">${I.x}</button></div>
+    <div class="mp-list lob-l"><table>${lobbyHead}<tbody>${roomRows()}</tbody></table></div>
+    <div class="lob-f"><span class="lb">Join by code</span><input id="dcode" placeholder="Code" maxlength="8" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key=='Enter')drawerGo()"><button class="p" onclick="drawerGo()">Join</button></div></div>`;
+}
+/* Live update: only the rows and the count change, so scrolling and whatever is typed stay put. */
 function drawRooms() {
   const d = $('#rooms'); if (!d.classList.contains('on')) return;
-  const dc = $('#dcode'), typed = dc ? dc.value : '', ak = $('#ask'), askv = ak ? ak.value : '', fa = ak && document.activeElement === ak, fd = dc && document.activeElement === dc;
-  const rows = Net.rooms.map(r => `<div class="rd-r ${isMine(r) ? 'cur' : ''}"><div class="rd-i"><b>${esc(r.host || '?')}${flag(r.hcc)}${r.priv ? `<span class="lk" title="Private">${I.lock}</span>` : ''}</b><span>${r.n} × ${r.n} · ${tf(r.tm)} · ${r.rk ? 'Ranked' : 'Casual'} · ${r.players}/2${r.spec ? ' +' + r.spec : ''}</span></div>${rowAct(r)}</div>`).join('') || '<p class="mu rd-e">No open rooms</p>';
-  d.innerHTML = `<div class="rd-h"><b>Rooms</b><span class="mu">${Net.rooms.length}</span><button class="ib" onclick="roomsDrawer(false)" title="Close" aria-label="Close">${I.x}</button></div><div class="rd-b">${rows}</div><div class="rd-f"><span class="lb">Join by code</span><div class="row"><input id="dcode" placeholder="Code" maxlength="8" autocomplete="off" autocapitalize="characters" onkeydown="if(event.key=='Enter')drawerGo()"><button onclick="drawerGo()">Join</button></div></div>`;
-  if (typed) $('#dcode').value = typed; if (fd) $('#dcode').focus();
-  if (askv && $('#ask')) $('#ask').value = askv; if (fa && $('#ask')) $('#ask').focus();
+  const tb = d.querySelector('tbody'); if (!tb) { d.innerHTML = lobbyWindow(); return; }
+  if (!Net.ask) tb.innerHTML = roomRows();
+  const n = $('#lob-n'); if (n) n.textContent = Net.rooms.length + ' open';
 }
 function drawerGo() { const c = normCode($('#dcode').value); if (!CODE_OK.test(c)) return toast('Codes are 6 letters or digits'); goRoom(c); }
 document.addEventListener('keydown', e => {
@@ -111,7 +127,12 @@ function rcSet(k, v) { RC[k] = v; LS.set('rc', RC); }
 function rcPick(k, v) { rcSet(k, v); onl(); }
 function rcCreate() { if (!canRank()) RC.rk = 0; LS.set('rc', RC); Net.create(RC.pub, RC); }
 /* Closes your room (host) or leaves it (guest) and returns the panel to the menu. */
-function roomLeave() { Net.leave(); Net.refresh(true); }
+function roomLeave() { Net.leave(); Net.tab = 'lobbies'; Net.refresh(true); }
+/* Back (and the exit icon) in a waiting room: leave it and land on the lobbies. A host with a guest inside is asked first, since leaving closes the room. */
+function leaveRoom() {
+  const host = RS.you.seat === 0, o = RS.room.seats[1];
+  if (host && o) ask('Close this room?', o.name + ' will be removed from it.', 'Close room', roomLeave, true); else roomLeave();
+}
 const inLobbyRoom = () => !!(Net.room && RS && RS.room.phase === 'lobby');
 
 /* The Create Room form: visibility and every rule are chosen here; nothing is created until Create is pressed. */
@@ -187,17 +208,33 @@ function settingsPanel(r, host) {
 }
 function togSettings() { Net.setOpen = !Net.setOpen; paintSide(); }
 /* The room screen: code and quick actions as icons, both players, one main action, and the chat. */
+/* The action bar at the bottom of a room: what is going on (left) and the one thing to press (right).
+   The dot shows the state: grey = waiting for someone, amber = waiting for a button, green = good to go, red = a problem. */
+function roomAction(r, host, me, o) {
+  let tone = 'idle', title = '', sub = '', btn = '';
+  if (host) {
+    const can = !!(o && o.online && o.ready);
+    if (!o) { title = 'Waiting for an opponent'; sub = 'Share the code or the invite link'; }
+    else if (!o.online) { tone = 'bad'; title = o.name + ' lost connection'; sub = 'Waiting for them to come back'; }
+    else if (!o.ready) { tone = 'warn'; title = 'Waiting for ' + o.name; sub = 'They have not pressed Ready yet'; }
+    else { tone = 'ok'; title = 'Both players are ready'; sub = 'Start whenever you like'; }
+    btn = `<button class="rv-go p" onclick="Net.send({t:'start'})" ${can ? '' : 'disabled'}>${I.play}<span>Start game</span></button>`;
+  } else if (me) {
+    if (me.ready) { tone = 'ok'; title = "You're ready"; sub = 'Waiting for the host to start. Tap Ready to cancel.'; }
+    else { tone = 'warn'; title = 'Press Ready when you are set'; sub = 'The host starts once you are ready'; }
+    btn = `<button class="rv-go ${me.ready ? 'on' : 'p'}" aria-pressed="${!!me.ready}" onclick="Net.send({t:'ready',v:${!me.ready}})">${I.check}<span>${me.ready ? 'Ready' : "I'm ready"}</span></button>`;
+  } else title = 'You are watching this room';
+  return `<div class="rv-act"><div class="st ${tone}"><i></i><div><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div></div>${btn}</div>`;
+}
+/* The room screen: code and quick actions as icons, both players, the chat, and the action bar. */
 function roomView() {
-  const { room: r, you } = RS, host = you.seat === 0, me = r.seats[you.seat], o = r.seats[1], waiting = !o;
-  const ready = o && o.ready && o.online, lv = host ? 'Close room' : 'Leave room';
-  const hint = host ? (waiting ? 'Start unlocks when someone joins' : !o.online ? o.name + ' lost connection…' : !o.ready ? 'Waiting for ' + o.name + ' to press Ready.' : 'Both players are ready.') : me ? (me.ready ? 'Waiting for the host to start…' : 'Press Ready when you are.') : 'You are watching this room.';
-  const main = host ? `<button class="p big" onclick="Net.send({t:'start'})" ${ready ? '' : 'disabled'}>Start game</button>` : me ? `<button class="p big" onclick="Net.send({t:'ready',v:${!me.ready}})">${me.ready ? 'Not ready' : "I'm ready"}</button>` : '';
+  const { room: r, you } = RS, host = you.seat === 0, me = r.seats[you.seat], o = r.seats[1], lv = host ? 'Close room' : 'Leave room';
   const ib = (fn, ttl, ic, cls = '', extra = '') => `<button class="ib ${cls}" onclick="${fn}" title="${ttl}" aria-label="${ttl}">${ic}${extra}</button>`;
-  return `<div class="rv-bar"><button class="codebtn" onclick="copyCode()" title="Copy room code" aria-label="Copy room code ${r.code}"><b>${r.code}</b>${I.copy}</button>${ib('shareRoom()', 'Copy invite link', I.share)}<span class="sp"></span>${r.spec ? `<span class="chip">${r.spec} watching</span>` : ''}${ib('roomsDrawer(true)', 'Browse rooms', I.rooms, '', Net.rooms.length ? `<i class="cnt">${Net.rooms.length}</i>` : '')}${ib('togSettings()', 'Room settings', I.gear, Net.setOpen ? 'on' : '')}${ib('roomLeave()', lv, I.exit, 'danger')}</div>
+  return `<div class="rv-bar"><button class="codebtn" onclick="copyCode()" title="Copy room code" aria-label="Copy room code ${r.code}"><b>${r.code}</b>${I.copy}</button>${ib('shareRoom()', 'Copy invite link', I.share)}<span class="sp"></span>${r.spec ? `<span class="chip">${r.spec} watching</span>` : ''}${ib('roomsDrawer(true)', 'Lobbies', I.rooms, '', Net.rooms.length ? `<i class="cnt">${Net.rooms.length}</i>` : '')}${ib('togSettings()', 'Room settings', I.gear, Net.setOpen ? 'on' : '')}${ib('leaveRoom()', lv, I.exit, 'danger')}</div>
     ${Net.setOpen ? settingsPanel(r, host) : ''}
     <div class="seats">${seatRow(r.seats[0], 'Red', 0, host)}<span class="vs">vs</span>${seatRow(o, 'Blue', 1, host)}</div>
-    <div class="ra">${main}<span class="hint">${hint}</span></div>
-    <div id="cslot"></div>`;
+    <div id="cslot"></div>
+    ${roomAction(r, host, me, o)}`;
 }
 function sideInner() {
   if (Net.busy) return `<div class="mp-blk"><b>Creating your room…</b></div>`;
@@ -237,15 +274,12 @@ const roomTab = () => 'Lobbies (' + Net.rooms.length + ')';
 /* Live numbers changed (rooms, players online): update the list, tab and Quick Play label in place. */
 function mpLive(force) {
   const tb = $('#s-online .mp-list tbody'); if (tb && (force || !Net.ask)) tb.innerHTML = roomRows();
+  const dt = $('#rooms.on tbody'); if (dt && (force || !Net.ask)) dt.innerHTML = roomRows();
   const t = $('#mp-lt'); if (t) t.textContent = roomTab();
   const q = $('#qp'); if (q) q.textContent = quickTxt();
 }
 
-/* ---- tabs ---- */
-function lobbiesPanel() {
-  return `<div class="mp-split"><div class="mp-main"><div class="mp-list"><table><thead><tr><th>Host<th>Board<th>Timer<th class="hm">Mode<th>Players<th class="mp-act"></tr></thead><tbody>${roomRows()}</tbody></table></div></div>
-  <aside class="mp-side" id="mp-side" aria-label="Play">${sideInner()}</aside></div>`;
-}
+/* ---- tabs (left panel only) ---- */
 const boardPanel = () => `<div class="mp-pad"><div class="mp-sub" id="mlt"></div><div class="mp-list"><table id="mlb"></table></div></div>`;
 
 function onl() {
@@ -263,10 +297,14 @@ function onl() {
     el.innerHTML = `<div class="mp"><div class="rv" id="rv">${roomView()}</div><div class="mp-foot"><a href="#" onclick="diagnose();return false">Test connection</a></div><div id="diag" class="mp-diag"></div></div>`;
     mountChat(typing); showDiag(); return;
   }
-  const body = Net.tab === 'board' ? boardPanel() : lobbiesPanel();
+  /* Two independent columns: the tabs (Lobbies / Leaderboard) with their content on the left, and the Play panel on the right
+     (create room, quick play, join by code, your room). Changing tab never touches the Play panel. */
   el.innerHTML = `<div class="mp">
-    <div class="mp-head"><div class="mp-tabs" role="tablist">${MPTABS.map(([k, t]) => `<button role="tab" ${k === 'lobbies' ? 'id="mp-lt"' : ''} class="${Net.tab === k ? 'on' : ''}" aria-selected="${Net.tab === k}" onclick="mpTab('${k}')">${k === 'lobbies' ? roomTab() : t}</button>`).join('')}</div><span class="mp-stat"><i class="${Net.live ? '' : 'off'}"></i>${esc(netText())}</span></div>
-    <div class="mp-panel">${body}</div>
+    <div class="mp-split">
+      <section class="mp-main"><div class="mp-tabs" role="tablist">${MPTABS.map(([k, t]) => `<button role="tab" data-t="${k}" ${k === 'lobbies' ? 'id="mp-lt"' : ''} class="${Net.tab === k ? 'on' : ''}" aria-selected="${Net.tab === k}" onclick="mpTab('${k}')">${k === 'lobbies' ? roomTab() : t}</button>`).join('')}</div>
+        <div class="mp-panel" id="mp-main">${Net.tab === 'board' ? boardPanel() : lobbyList()}</div></section>
+      <aside class="mp-side" aria-label="Play"><div class="mp-sh"><b>Play</b><span class="mp-stat"><i class="${Net.live ? '' : 'off'}"></i>${esc(netText())}</span></div><div id="mp-side">${sideInner()}</div></aside>
+    </div>
     <div class="mp-foot">${Net.lobby ? '' : '<a href="#" onclick="Net.connectLobby();Net.refresh(true);return false">Reconnect</a> · '}<a href="#" onclick="diagnose();return false">Test connection</a></div>
     <div id="diag" class="mp-diag"></div>
   </div>`;

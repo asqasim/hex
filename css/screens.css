@@ -445,7 +445,10 @@
 .rv .ra { align-items: center; gap: 14px; margin-top: 10px; }
 .rv .ra .big { flex: none; min-width: 170px; }
 .rv .hint { margin: 0; }
-.rv .chatc { height: min(420px, 48dvh); margin-top: 10px; }
+/* the chat takes what is left above the action bar, so the message box is never hidden behind it */
+.rv .chatc { height: clamp(110px, calc(100dvh - 232px), 420px); margin-top: 10px; }
+body.sh .rv-act { padding: 7px 10px; }
+body.sh .rv-go { height: 40px; min-width: 150px; }
 .pop { position: absolute; right: 0; top: 42px; z-index: 6; width: 320px; max-width: 100%; padding: 12px; background: var(--pn); border: 1px solid var(--ln); border-radius: var(--rad); box-shadow: 0 16px 36px #000b; }
 .pop-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .rf { display: grid; gap: 3px; margin: 0; font-size: 12px; color: var(--mu); }
@@ -454,24 +457,10 @@
 .rs .chk { display: flex; align-items: center; color: var(--tx); font-size: 13px; }
 .lk { display: inline-grid; vertical-align: -3px; margin-left: 6px; color: var(--mu); }
 .lk .mi { width: 14px; height: 14px; }
-.mp-act button, .rd-r button { display: inline-flex; align-items: center; gap: 4px; }
-.mp-act button .mi, .rd-r button .mi { width: 13px; height: 13px; }
+.mp-act button { display: inline-flex; align-items: center; gap: 4px; }
+.mp-act button .mi { width: 13px; height: 13px; }
 .ask { display: inline-flex; gap: 4px; }
 .ask input { width: 78px; min-height: 26px !important; height: 26px !important; letter-spacing: .12em; text-transform: uppercase; }
-.rdw { z-index: 10; width: min(360px, 100%); }
-.rdw.on { display: flex; }
-.rd-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--ln2); }
-.rd-h b { flex: 1; }
-.rd-b { flex: 1; overflow: auto; padding: 8px; }
-.rd-r { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 6px; background: var(--in); border: 1px solid var(--ln2); border-radius: var(--rad); }
-.rd-r.cur { opacity: .6; }
-.rd-i { flex: 1; min-width: 0; display: grid; }
-.rd-i b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rd-i span { font-size: 12px; color: var(--mu); }
-.rd-e { padding: 24px 0; text-align: center; }
-.rd-f { display: grid; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--ln2); }
-.rd-f .row { flex-wrap: nowrap; }
-.rd-f input { flex: 1; min-width: 0; letter-spacing: .12em; text-transform: uppercase; }
 @media (max-width: 640px) { .rv .seats { grid-template-columns: 1fr; } .rv .ra { flex-wrap: wrap; } }
 
 /* Room seats: two names around a quiet "vs"; no boxes, no chips */
@@ -492,3 +481,27 @@
 .rv .seat .sn { grid-template-columns: auto 1fr; justify-items: start; align-items: baseline; column-gap: 2px; }
 .rv .seat .sn small { grid-column: 1 / -1; }
 .rv .seat .av.ph { background: none; box-shadow: inset 0 0 0 1px var(--ln); border: 0; }
+
+/* ---- Online: two independent columns ---- */
+.mp-main > .mp-tabs { border-bottom: 1px solid var(--ln2); }
+.mp-sh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 12px; padding-bottom: 9px; border-bottom: 1px solid var(--ln2); }
+.mp-sh b { font-size: 15px; }
+.mp-sh .mp-stat { margin: 0; padding: 0; }
+
+/* ---- Room: status + action bar (sticks to the bottom of the screen) ---- */
+.rv-act { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 3; display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 12px; background: var(--pn); border: 1px solid var(--ln); border-radius: var(--rad); box-shadow: 0 -10px 22px #0009; }
+.rv-act .st { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.rv-act .st i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--mu); }
+.rv-act .st.ok i { background: var(--ok); box-shadow: 0 0 0 4px #7fc88b26; }
+.rv-act .st.warn i { background: var(--warn); }
+.rv-act .st.bad i { background: var(--bad); }
+.rv-act .st b { display: block; font-size: 14px; }
+.rv-act .st span { display: block; font-size: 12px; color: var(--mu); }
+@media (prefers-reduced-motion: no-preference) { .rv-act .st.idle i, .rv-act .st.warn i { animation: pulse 1.6s ease-in-out infinite; } }
+@keyframes pulse { 50% { opacity: .35; } }
+.rv-go { flex: none; min-width: 168px; height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.rv-go .mi { width: 18px; height: 18px; }
+.rv-go.on { background: #1f3025; border-color: #36563f; color: #a9dcb2; }
+.rv-go.on:hover:not(:disabled) { background: #26402d; border-color: #4a7556; }
+.rv-go:disabled { opacity: .4; }
+@media (max-width: 560px) { .rv-act { flex-wrap: wrap; } .rv-act .st { flex-basis: 100%; } .rv-go { flex: 1; } }
