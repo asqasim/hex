@@ -18,6 +18,7 @@ export class Room {
 
   /* ---- helpers ---- */
   get grace() { return ms(this.env.GRACE_MS, GRACE); }
+  get clockUnit() { return ms(this.env.CLOCK_MS_PER_SEC, 1000); }   // ms per clock second (tests run clocks fast)
   get idle() { return ms(this.env.IDLE_MS, IDLE); }
   get joinWait() { return ms(this.env.JOIN_WAIT_MS, JOIN_WAIT); }
   color(seat) { return 1 + ((seat + this.r.flip) & 1); }          // seat 0 is red until sides are swapped
@@ -26,6 +27,20 @@ export class Room {
   socks() { return [...this.ctx.getWebSockets(), ...this.v.values()].filter(w => !this.gone.has(w) && w.readyState <= 1); }
   online(uid, except) { return this.socks().some(w => w !== except && w.deserializeAttachment()?.uid === uid); }
   board() { return rpl(this.r.g.mv, this.r.g.mv.length, this.r.s.n); }
+  /* Chess-style time control: each player has a bank of r.s.tm seconds that runs only on their own turn (0 = no clock).
+     g.clock holds each colour's bank in ms as of g.turnAt; the colour to move is the one whose bank is running. */
+  clocks() {
+    const { r } = this, g = r.g; if (!r.s.tm || !g.clock) return [0, 0];
+    const run = r.phase === 'play' && !g.over ? this.board().turn - 1 : -1;
+    return g.clock.map((ms, i) => i === run ? Math.max(0, ms - (Date.now() - g.turnAt)) : ms);
+  }
+  /* Takes the time used so far off the side to move and returns what it has left (Infinity without a clock). Call before the move is added. */
+  charge() {
+    const { r } = this, g = r.g; if (!r.s.tm || !g.clock) return Infinity;
+    const now = Date.now(), i = this.board().turn - 1; g.clock[i] = Math.max(0, g.clock[i] - (now - g.turnAt)); g.turnAt = now; return g.clock[i];
+  }
+  /* After the turn changed: the alarm fires when the new side to move runs out of time. */
+  arm() { const { r } = this, g = r.g; g.deadline = r.s.tm && g.clock ? Date.now() + g.clock[this.board().turn - 1] : 0; }
   swapOpen() { const { r } = this; return !!r.s.swp && r.phase === 'play' && r.g.mv.length === 1 && !r.g.over; }
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch { } }
   /* Token bucket per socket: `per` tokens per second up to `cap`. */
@@ -43,7 +58,7 @@ export class Room {
       code: r.code, public: r.public, rk: r.rk, auto: r.auto, s: r.s, phase: r.phase, flip: r.flip, gn: r.gn, host: r.host, sess: r.sess, rm: r.rematch,
       seats: r.seats.map(s => s && { uid: s.uid, name: s.name, av: s.av, cc: s.cc || '', rating: s.rating, kind: s.kind, ready: s.ready, online: this.online(s.uid) }),
       spec: this.socks().filter(w => w.deserializeAttachment().seat < 0).length,
-      g: r.phase === 'lobby' ? null : { mv: g.mv, over: g.over, why: g.why || '', path: g.path || [], delta: g.delta || [0, 0], left: g.deadline ? Math.max(0, Math.ceil((g.deadline - Date.now()) / 1000)) : 0 },
+      g: r.phase === 'lobby' ? null : { mv: g.mv, over: g.over, why: g.why || '', path: g.path || [], delta: g.delta || [0, 0], clk: this.clocks() },
     };
   }
   broadcast() {
@@ -198,22 +213,24 @@ export class Room {
   }
   start() {
     const { r } = this; r.phase = 'play'; r.gn++; r.rematch = [0, 0];
-    r.g = { mv: [], over: 0, path: [], deadline: r.s.tm ? Date.now() + r.s.tm * 1000 : 0, t0: Date.now() };
+    const now = Date.now(); r.g = { mv: [], over: 0, path: [], clock: [r.s.tm * this.clockUnit, r.s.tm * this.clockUnit], turnAt: now, deadline: r.s.tm ? now + r.s.tm * this.clockUnit : 0, t0: now };
   }
   async on_move(ws, a, m) {
     const { r } = this, n = r.s.n, i = m.i;
     if (r.phase !== 'play' || a.seat < 0 || !this.rate(ws, 'mv', 1, 8, 4) || !Number.isInteger(i) || i < 0 || i >= n * n) return;
     const b = this.board();
     if (b.turn !== this.color(a.seat) || b.cells[i]) return;
+    if (this.charge() <= 0) return this.finish(b.turn === 1 ? 2 : 1, 'time');
     r.g.mv.push(i); b.cells[i] = b.turn;
     if (dist(b.cells, n, b.turn) === 0) return this.finish(b.turn, 'win', b.cells);
-    r.g.deadline = r.s.tm ? Date.now() + r.s.tm * 1000 : 0;
+    this.arm();
     await this.commit();
   }
   async on_swap(ws, a) {
     const { r } = this;
     if (!this.swapOpen() || a.seat < 0 || this.color(a.seat) !== 2) return;
-    r.g.mv.push(-1); r.g.deadline = r.s.tm ? Date.now() + r.s.tm * 1000 : 0;
+    if (this.charge() <= 0) return this.finish(1, 'time');
+    r.g.mv.push(-1); this.arm();
     await this.commit();
   }
   async on_resign(ws, a) { if (this.r.phase === 'play' && a.seat >= 0) return this.finish(this.color(a.seat) === 1 ? 2 : 1, 'resign'); }
@@ -247,6 +264,7 @@ export class Room {
   /* ---- results ---- */
   async finish(w, why, cells) {
     const { r } = this, g = r.g;
+    if (r.s.tm && g.clock) { if (why === 'time') g.clock[w === 1 ? 1 : 0] = 0; else if (why === 'resign' || why === 'left') this.charge(); }   // freeze the clocks
     g.over = w; g.why = why; g.deadline = 0; g.path = why === 'win' && cells ? (winPath(cells, r.s.n, w) || []) : [];
     r.phase = 'over'; r.sess.w[this.seatOf(w)]++; r.sess.n++; r.rematch = [0, 0];
     try { await this.record(w); } catch (e) { console.error('record failed', e); }

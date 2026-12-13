@@ -11,7 +11,7 @@ let passed = 0, failed = 0; const failures = [];
 rmSync(STATE, { recursive: true, force: true }); mkdirSync(STATE, { recursive: true });
 execSync(`npx wrangler d1 migrations apply hex --local --persist-to ${STATE}`, { stdio: 'ignore' });
 const dev = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--persist-to', STATE,
-  '--var', 'DISABLE_LIMITS:1', '--var', 'GRACE_MS:2500', '--var', 'JOIN_WAIT_MS:4000', '--var', 'QUEUE_MS:7000', '--var', 'POLL_TTL_MS:3000'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  '--var', 'DISABLE_LIMITS:1', '--var', 'GRACE_MS:2500', '--var', 'JOIN_WAIT_MS:4000', '--var', 'QUEUE_MS:7000', '--var', 'POLL_TTL_MS:3000', '--var', 'CLOCK_MS_PER_SEC:100'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; dev.stdout.on('data', d => log += d); dev.stderr.on('data', d => log += d);
 const stop = () => { try { dev.kill('SIGTERM'); execSync('pkill -x workerd || true'); } catch { } };
 process.on('exit', stop);
@@ -152,10 +152,33 @@ await test('swap rule hands the first move over', async () => {
   A.closeAll(); Bp.closeAll();
 });
 
+await test('time control: a bank per player that only runs on their own turn; running out loses on time', async () => {
+  /* the test server runs clocks 10x fast (CLOCK_MS_PER_SEC:100), so a 60 s bank is 6 s here */
+  const A0 = await Player.make('A0'); const a0 = await A0.join((await A0.create({ n: 7, tm: 30, swp: 0 })).code);
+  eq(a0.room().s.tm, 0, 'an unknown time control falls back to no clock'); A0.closeAll();
+  const A = await Player.make('A'), Bp = await Player.make('B');
+  const { code } = await A.create({ n: 7, tm: 60, swp: 0 });
+  const a = await A.join(code), b = await Bp.join(code);
+  eq(a.room().s.tm, 60, 'time control saved');
+  await until(() => a.room().seats[1] && a.room().seats[1].online, 3000, 'host sees guest');
+  b.send({ t: 'ready', v: true }); await until(() => a.room().seats[1].ready, 3000, 'ready');
+  a.send({ t: 'start' }); await until(() => a.room().phase === 'play' && b.room().phase === 'play', 3000, 'play phase');
+  const c0 = a.room().g.clk; eq(c0.length, 2, 'two banks'); eq(c0[0] > 5500 && c0[1] > 5500, true, 'both banks start full');
+  await sleep(800); a.send({ t: 'move', i: 0 }); await until(() => b.room().g.mv.length === 1, 2000, 'red moved');
+  const [r1, b1] = b.room().g.clk;
+  eq(r1 < 5500 && r1 > 4000, true, 'red paid for the time it thought (' + r1 + ')'); eq(b1 > 5800, true, 'blue has not started yet (' + b1 + ')');
+  await sleep(700); b.send({ t: 'move', i: 40 }); await until(() => a.room().g.mv.length === 2, 2000, 'blue moved');
+  const [r2, b2] = a.room().g.clk;
+  eq(Math.abs(r2 - r1) < 150, true, 'red bank paused while blue thought (' + r1 + ' -> ' + r2 + ')'); eq(b2 < 5600 && b2 > 4500, true, 'blue paid for its own thinking (' + b2 + ')');
+  await until(() => a.room().g.over === 2 && b.room().g.over === 2, 9000, 'red runs out of time and blue wins');
+  eq(a.room().g.why, 'time', 'reason'); eq(a.room().g.clk[0], 0, 'red bank is empty'); eq(a.room().g.clk[1] > 4000, true, 'blue bank untouched after the game ended');
+  A.closeAll(); Bp.closeAll();
+});
+
 await test('public room stays in the lobby list with its player and watcher counts', async () => {
   const A = await Player.make('A'), Bp = await Player.make('B'), W = await Player.make('W');
   const lob = W.open('/ws/lobby'); await until(() => lob.msgs.some(m => m.t === 'lobby'), 3000, 'lobby view');
-  const { code } = await A.create({ n: 9, tm: 30, swp: 1 }, 1); await A.join(code);
+  const { code } = await A.create({ n: 9, tm: 300, swp: 1 }, 1); await A.join(code);
   const listed = () => { const m = [...lob.msgs].reverse().find(x => x.t === 'lobby'); return m && m.rooms.some(r => r.code === code); };
   await until(listed, 6000, 'room listed'); eq(listed(), true, 'listed');
   const priv = await (await Player.make('P')).create({ n: 7, tm: 0, swp: 0 }, 0);

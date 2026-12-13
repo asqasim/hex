@@ -8,7 +8,7 @@ import { VSock, pollTtl } from './vsock.js';
 
 const MAX_ROOMS = 60, MAX_SOCKETS = 300, PER_IP = 40, DAILY_GAMES = 3000, STALE = 2 * 36e5, QUEUE_MS = 120e3;
 const today = () => new Date().toISOString().slice(0, 10);
-const QUICK = { n: 11, tm: 30, swp: 1 };      // quick play always uses these settings
+const QUICK = { n: 11, tm: 300, swp: 1 };      // quick play always uses these settings
 
 export class Lobby {
   constructor(ctx, env) {

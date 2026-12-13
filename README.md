@@ -22,7 +22,7 @@ css/
   game.css            game screen layout and the board
 js/
   core/               utils (DOM, storage, toast), state, audio
-  game/               rules, ai, board (SVG), game (turn flow, timer, session score)
+  game/               rules, ai, board (SVG), game (turn flow, time control, session score)
   ui/                 icons, controls (shared HTML builders), viewport (sideways play + keyboard handling),
                       dialog (in-app confirm), profile (the player card, levels), flags (country flags, name on hover), nav (screens, top bar), chat
   screens/            home, setup, multiplayer, account, profile, stats, settings, social
@@ -42,10 +42,10 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
 
 ## Status
 
-- Playable offline: board sizes 7 to 19, swap rule, turn timer, four AI levels, undo, replay,
+- Playable offline: board sizes 7 to 19, swap rule, chess-style time control, four AI levels, undo, replay,
   head-to-head session score with side swapping.
 - Online (needs the backend): guest and email accounts (Google sign-in is built but switched off), profiles, quick play, private and public rooms,
-  invite links, in-room chat with replies, server-checked games with timers and reconnects, rematches
+  invite links, in-room chat with replies, server-checked games with time control and reconnects, rematches
   with side swapping, ranked ratings, leaderboard, reports and an admin dashboard.
 - Phone play: on game start the app goes fullscreen and locks the orientation to landscape (Android Chrome). Where the
   browser cannot lock it (iPhone Safari), upright phones play the game sideways instead; the game and every overlay (chat, menu, rooms, dialogs,
@@ -56,6 +56,9 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
   `tools/make-avatars.mjs` builds the set (raise `POOL` for more) and enforces an 18 KB per-file and 2.5 MB total budget;
   `node tests/avatars.test.mjs` checks the budget, that the client and server counts agree, and that only gallery ids are accepted.
 - Player card: every name opens a small floating card (level, record, bio). Levels are basic: 10 XP per game and 10 more per win. There are no achievements.
+- Time control: chess style. Each player has a bank of 1, 3, 5, 10, 15 or 30 minutes (or no clock) that runs only on their own turn, so
+  a long think early leaves less for later. Running out of time loses the game. Offline games run the clock in the browser; online the server
+  keeps the banks (`clocks()`, `charge()`, `arm()` in server/room.js) and the browser only displays them. There is no increment yet.
 - Computer opponents: Chick, Fox, Owl and Red Panda (Easy to Expert). Artwork lives in `img/ai/`; names and paths are in `AIA` (js/ui/icons.js).
 - Not built yet: friends list, PWA install.
 - Settings and offline stats stay in the browser (localStorage); accounts, results and rankings live on the server.

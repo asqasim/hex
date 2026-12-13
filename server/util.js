@@ -40,7 +40,8 @@ export const sign = async (secret, data) => b64u(await crypto.subtle.sign('HMAC'
 export const check = async (secret, data, sig) => crypto.subtle.verify('HMAC', await hkey(secret, 'verify'), unb64u(sig), enc.encode(data));
 
 export const SIZES = [7, 9, 11, 13, 14, 19];
-export const TIMES = [0, 10, 15, 20, 30, 45, 60, 90, 120];
+/* Time control: each player's total time for the game, in seconds (0 = no clock). 60, 180, 300 ... = 1, 3, 5 ... minutes. */
+export const TIMES = [0, 60, 180, 300, 600, 900, 1800];
 export const COUNTRIES = ['', 'Pakistan', 'India', 'Japan', 'Germany', 'Brazil', 'Spain', 'USA', 'UK'];
 export const ISO = { PK: 'Pakistan', IN: 'India', JP: 'Japan', DE: 'Germany', BR: 'Brazil', ES: 'Spain', US: 'USA', GB: 'UK' };
 export const normSettings = (s = {}) => ({

@@ -155,7 +155,7 @@ so the app also protects itself (below) to stay well inside the allowance.
 | Optional invisible human check for new guests | Turnstile |
 | Chat: 300 characters, about 1 message a second, links removed, bad words masked, repeats ignored; 5 strikes = timed mute (5, 15, then 60 minutes) | Room |
 | Any socket sending more than ~10 messages a second is disconnected | Room |
-| Moves are checked by the server with the same rules as the browser; turn order, timers and swap rule cannot be bypassed | Room |
+| Moves are checked by the server with the same rules as the browser; turn order, time control and swap rule cannot be bypassed | Room |
 | Rooms: one open room per host, rooms per minute limited, 40 open rooms and 1,500 games a day in total, 10 spectators per room, 150 live connections, 10 per IP | Lobby |
 | Rating changes only in ranked games between two Google accounts, 8+ moves, at most 6 per pair per day | Room |
 | Three different players reporting the same player within a day suspends them for 24 hours; admins can suspend or reinstate | API |

@@ -8,8 +8,8 @@ const TUT=['You are Red: link the two red edges. Tap a cell to start.','Blue wan
 /* cfg: {mode,n,time,swap,lvl,ai,names[,tut,flip,keep]}. ai = colour played by the computer (0 = none). */
 function startGame(c){
   if(!c.keep)SESS={w:[0,0],n:0};
-  clearInterval(TI);TI=setInterval(tick,1000);
-  G={cfg:c,...c,left:c.time||0,time:c.time||0,cells:new Uint8Array(c.n*c.n),turn:1,mv:[],sw:false,over:0,path:[],last:-1};
+  clearInterval(TI);TI=setInterval(tick,250);
+  G={cfg:c,...c,time:c.time||0,clk:[(c.time||0)*1000,(c.time||0)*1000],clkAt:Date.now(),cells:new Uint8Array(c.n*c.n),turn:1,mv:[],sw:false,over:0,path:[],last:-1};
   show('game');render();aiMove();portraitHint()
 }
 /* Phones play in landscape for real: go fullscreen and lock the orientation, so the browser itself turns the game and
@@ -70,9 +70,9 @@ function stat(on,mine){
   el.hidden=false;el.classList.remove('up');void el.offsetWidth;el.classList.add('up')
 }
 document.addEventListener('click',e=>{const t=e.target;if(!G||!t.dataset||t.dataset.i==null||!$('#s-game').classList.contains('on')||!human())return;place(+t.dataset.i)});
-function place(i){if(G.mode=='online'){if(human()&&!Net.send({t:'move',i}))toast('Reconnecting… try your move again in a moment');return}if(G.over||G.cells[i])return;G.cells[i]=G.turn;G.mv.push(i);G.last=i;G.sw=false;G.left=G.time;sfx(G.turn);
+function place(i){if(G.mode=='online'){if(human()&&!Net.send({t:'move',i}))toast('Reconnecting… try your move again in a moment');return}if(G.over||G.cells[i])return;chg();if(G.time&&G.clk[G.turn-1]<=0)return end(3-G.turn);G.cells[i]=G.turn;G.mv.push(i);G.last=i;G.sw=false;sfx(G.turn);
 if(dist(G.cells,G.n,G.turn)==0)return end(G.turn);if(G.swap&&G.mv.length==1)G.sw=true;G.turn=3-G.turn;render();aiMove()}
-function swap(){if(G.mode=='online'){Net.send({t:'swap'});return}const n=G.n,i=G.mv[0],j=(i%n)*n+(i/n|0);G.cells[i]=0;G.cells[j]=2;G.mv.push(-1);G.last=j;G.left=G.time;G.sw=false;G.turn=1;sfx('swap');render();aiMove()}
+function swap(){if(G.mode=='online'){Net.send({t:'swap'});return}chg();if(G.time&&G.clk[G.turn-1]<=0)return end(3-G.turn);const n=G.n,i=G.mv[0],j=(i%n)*n+(i/n|0);G.cells[i]=0;G.cells[j]=2;G.mv.push(-1);G.last=j;G.sw=false;G.turn=1;sfx('swap');render();aiMove()}
 function aiMove(){if(G.mode=='online')return;const g=G;if(G.over||!G.ai||G.turn!=G.ai)return;if(G.sw){const n=G.n,i=G.mv[0],m=(n-1)/2;if(Math.max(Math.abs((i/n|0)-m),Math.abs(i%n-m))<=n/4)return setTimeout(()=>G===g&&swap(),600)}
 setTimeout(()=>{if(G===g&&!G.over&&G.turn==G.ai){if(G.lvl==3)expert(g);else place(pick(G.ai,G.lvl))}},450)}
 
@@ -93,9 +93,20 @@ const closeResult=()=>$('#ov').classList.remove('on');
 function rematch(){if(G.mode=='online'){if(RS&&RS.room.seats.every(s=>s&&s.online)){Net.send({t:'rematch'});toast('Waiting for your opponent…')}else toast('Your opponent has left.');return}closeResult();const c=G.cfg,s=!c.tut;startGame({...c,names:s?[c.names[1],c.names[0]]:c.names,ai:s&&c.ai?3-c.ai:c.ai,flip:s?!c.flip:c.flip,keep:1})}
 function tut(){mode='ai';startGame({mode:'ai',n:7,time:0,swap:false,lvl:0,ai:2,names:[S.name,'Coach'],tut:1})}
 
-function tick(){if(G&&G.mode=='online'){if(!G.over&&G.time&&G.left>0&&$('#s-game').classList.contains('on')){G.left--;clk()}return}if(!G||G.over||!G.time||!$('#s-game').classList.contains('on')||!human())return;if(--G.left<=0)return end(3-G.turn);clk()}
-function clk(){[1,2].forEach(p=>{const t=$('#pl'+p+' .tm');if(!t)return;const a=!!G.time&&!G.over&&G.turn==p;t.textContent=a?G.left+'s':'';t.classList.toggle('low',a&&G.left<=10)})}
-function undo(){if(G.over||G.mode=='online'||!G.mv.length)return;let k=G.mv.length-1;if(G.ai&&k>0&&rpl(G.mv,k,G.n).turn==G.ai)k--;G.mv=G.mv.slice(0,k);const s=rpl(G.mv,k,G.n);G.cells=s.cells;G.turn=s.turn;G.last=s.last;G.sw=G.swap&&k==1;G.left=G.time;render();aiMove()}
+/* Time control, chess style: each player has a bank of G.time seconds that runs only on their own turn. G.clk holds both banks in ms
+   as of G.clkAt; the bank of G.turn is the one running. Offline, the game ends when the running bank hits zero; online the server decides
+   and the client only shows it. */
+const clkNow=p=>G.time&&!G.over&&G.turn==p?Math.max(0,G.clk[p-1]-(Date.now()-G.clkAt)):G.clk[p-1];
+function chg(){if(!G.time)return;const t=Date.now();G.clk[G.turn-1]=clkNow(G.turn);G.clkAt=t}   // charges the side to move, before the turn changes
+const mmss=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function tick(){
+  if(!G||G.over||!G.time||!$('#s-game').classList.contains('on'))return;
+  clk();if(G.mode!='online'&&clkNow(G.turn)<=0){G.clk[G.turn-1]=0;end(3-G.turn)}
+}
+function clk(){[1,2].forEach(p=>{const t=$('#pl'+p+' .tm');if(!t)return;if(!G.time){t.textContent='';return}
+  const ms=clkNow(p),txt=mmss(ms);if(t.textContent!==txt)t.textContent=txt;
+  t.classList.toggle('low',!G.over&&G.turn==p&&ms<=Math.min(30000,Math.max(10000,G.time*100)))})}   // red when under 10% (between 10 and 30 s)
+function undo(){if(G.over||G.mode=='online'||!G.mv.length)return;chg();let k=G.mv.length-1;if(G.ai&&k>0&&rpl(G.mv,k,G.n).turn==G.ai)k--;G.mv=G.mv.slice(0,k);const s=rpl(G.mv,k,G.n);G.cells=s.cells;G.turn=s.turn;G.last=s.last;G.sw=G.swap&&k==1;render();aiMove()}
 /* Resign: asks first unless the player switched confirmations off in Settings. */
 function askResign(){const go=()=>resign();S.cr===false?go():ask('Resign this game?','The game ends and your opponent wins.','Resign',go,true)}
 function canResign(){return !!G&&!G.over&&(G.mode!='online'||!!G.me)}

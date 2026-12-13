@@ -2,8 +2,9 @@
    Lobbies is a two-pane view: the room list on the left, and on the right one panel that holds everything you do
    (menu -> create form / searching / joining -> your room with its chat). Switching panels never leaves the screen,
    so the list of other rooms stays visible. Only when the game starts does the screen change (full-screen game). */
-const tmTxt = t => t ? t + 's timer' : 'no timer';
+const tmTxt = t => t ? t / 60 + ' min each' : 'no clock';
 let RC = { pub: 1, n: 11, tm: 0, swp: 1, rk: 0, ...LS.get('rc', {}) };      // rules last used in the Create Room dialog
+if (!TIMES.includes(RC.tm)) RC.tm = 0;                                       // older saved values (seconds per move) no longer exist
 const canRank = () => !!(API.ok && API.user && API.user.kind !== 'guest');
 const MPTABS = [['lobbies', 'Lobbies'], ['board', 'Leaderboard']];
 
@@ -91,7 +92,7 @@ function rowAct(r) {
 }
 /* The lobbies window: opens from the room screen and from inside a game, so you can look around without leaving. It is the same
    list as the Lobbies tab (same columns, same Join / Watch / private-code behaviour), in a window of its own. */
-const lobbyHead = '<thead><tr><th>Host<th>Board<th>Timer<th class="hm">Mode<th>Players<th class="mp-act"></tr></thead>';
+const lobbyHead = '<thead><tr><th>Host<th>Board<th>Time<th class="hm">Mode<th>Players<th class="mp-act"></tr></thead>';
 const lobbyList = () => `<div class="mp-list"><table>${lobbyHead}<tbody>${roomRows()}</tbody></table></div>`;
 function roomsDrawer(on) {
   const d = $('#rooms'); Net.rdOpen = on; d.classList.toggle('on', on);
@@ -142,7 +143,7 @@ function createForm() {
     <div class="mp-fr"><span>Visibility</span>${seg('rcPick', RC, 'pub', [[1, 'Public'], [0, 'Private']])}<small class="mu">${RC.pub ? 'Listed. Anyone can join.' : 'Listed with a lock. Joining needs the code.'}</small></div>
     <div class="g2s">
       <div class="mp-fr"><label for="rc-n" class="lb">Board</label><select id="rc-n" onchange="rcSet('n',+this.value)">${o(SIZES, RC.n, v => v + ' × ' + v)}</select></div>
-      <div class="mp-fr"><label for="rc-tm" class="lb">Turn timer</label><select id="rc-tm" onchange="rcSet('tm',+this.value)">${o(TIMES, RC.tm, tf)}</select></div>
+      <div class="mp-fr"><label for="rc-tm" class="lb">Time control</label><select id="rc-tm" onchange="rcSet('tm',+this.value)">${o(TIMES, RC.tm, tf)}</select></div>
     </div>
     ${rank ? `<div class="mp-fr"><label for="rc-rk" class="lb">Mode</label><select id="rc-rk" onchange="rcSet('rk',+this.value)"><option value="0">Casual</option><option value="1" ${RC.rk ? 'selected' : ''}>Ranked</option></select></div>` : ''}
     <label class="chk"><input id="rc-sw" type="checkbox" ${RC.swp ? 'checked' : ''} onchange="rcSet('swp',this.checked?1:0)"> Swap rule</label>
@@ -199,7 +200,7 @@ function settingsPanel(r, host) {
   const body = host ? `<div class="rs">
       <div class="rf wide"><span>Visibility</span>${seg('setRoom', { pub: r.public }, 'pub', [[1, 'Public'], [0, 'Private']])}</div>
       <label class="rf"><span>Board</span><select onchange="setRoom('n',+this.value)">${opts(SIZES, r.s.n, v => v + ' × ' + v)}</select></label>
-      <label class="rf"><span>Turn timer</span><select onchange="setRoom('tm',+this.value)">${opts(TIMES, r.s.tm, tf)}</select></label>
+      <label class="rf"><span>Time control</span><select onchange="setRoom('tm',+this.value)">${opts(TIMES, r.s.tm, tf)}</select></label>
       <label class="rf"><span>Mode</span><select ${bothGoogle ? '' : 'disabled title="Ranked games need two signed-in players"'} onchange="setRoom('rk',+this.value)"><option value="0">Casual</option><option value="1" ${r.rk ? 'selected' : ''}>Ranked</option></select></label>
       <label class="rf chk"><input type="checkbox" ${r.s.swp ? 'checked' : ''} onchange="setRoom('swp',+this.checked)"> Swap rule</label>
     </div>`
