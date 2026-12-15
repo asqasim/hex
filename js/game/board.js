@@ -1,9 +1,10 @@
 /* Renders the board as SVG: a wooden plate cut to the playable shape (raster, clipped along the outer cells), carved hex cells,
    coloured border lines with clean mitred corners, and lacquer pieces (raster).
    Cells stay plain polygons (data-i) so taps and hover work on them; pieces and markers ignore the pointer. */
-const PUCK = 48;   // piece image size in board units (the image holds the hexagon plus its shadow)
+const PUCK = 48;
+let BID = 0;       // each drawn board needs its own clip id: a hidden board with the same id would break the visible one   // piece image size in board units (the image holds the hexagon plus its shadow)
 function svgBoard(n,cells,path=[],last=-1,act=false){
-  const s=20,w=Math.sqrt(3)*s,
+  const s=20,w=Math.sqrt(3)*s,clip='bk'+(++BID),
     pos=i=>[w*(i%n+(i/n|0)/2),1.5*s*(i/n|0)],
     cr=(x,y,a)=>[x+s*Math.cos(a*Math.PI/180),y+s*Math.sin(a*Math.PI/180)],
     f=v=>v.toFixed(1),
@@ -55,5 +56,5 @@ function svgBoard(n,cells,path=[],last=-1,act=false){
   if(won)fx=`<polyline class="wl" pathLength="1" points="${path.map(i=>P2(pos(i))).join(' ')}"/>`;
   else if(last>=0&&cells[last]&&S.last){const p=pos(last);fx=`<polygon class="lmk v${cells[last]}" points="${pts(HEX.map(a=>cr(p[0],p[1],a)).map(q=>[p[0]+(q[0]-p[0])*.64,p[1]+(q[1]-p[1])*.64]))}"/>`}
   const pad=7,mx=-w/2-pad,my=-s-pad,bw=w*(n-1)*1.5+w+2*pad,bh=1.5*s*(n-1)+2*s+2*pad;
-  return`<svg class="bd${act?' mine':''}${won?' won':''}" viewBox="${f(mx)} ${f(my)} ${f(bw)} ${f(bh)}"><defs><clipPath id="bk${n}"><polygon points="${pts(outline)}"/></clipPath></defs><polygon class="rim" points="${pts(outline)}"/><image href="img/wood.jpg" clip-path="url(#bk${n})" x="${f(mx)}" y="${f(my)}" width="${f(bw)}" height="${f(bh)}" preserveAspectRatio="xMidYMid slice"/>${g}${h}${shadow}${colour}${shine}${pcs}${fx}${act?`<image class="ghost" display="none" width="${PUCK}" height="${PUCK}"/>`:''}</svg>`
+  return`<svg class="bd${act?' mine':''}${won?' won':''}" viewBox="${f(mx)} ${f(my)} ${f(bw)} ${f(bh)}"><defs><clipPath id="${clip}"><polygon points="${pts(outline)}"/></clipPath></defs><polygon class="rim" points="${pts(outline)}"/><image href="img/wood.jpg" clip-path="url(#${clip})" x="${f(mx)}" y="${f(my)}" width="${f(bw)}" height="${f(bh)}" preserveAspectRatio="xMidYMid slice"/>${g}${h}${shadow}${colour}${shine}${pcs}${fx}${act?`<image class="ghost" display="none" width="${PUCK}" height="${PUCK}"/>`:''}</svg>`
 }

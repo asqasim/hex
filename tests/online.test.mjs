@@ -11,7 +11,7 @@ let passed = 0, failed = 0; const failures = [];
 rmSync(STATE, { recursive: true, force: true }); mkdirSync(STATE, { recursive: true });
 execSync(`npx wrangler d1 migrations apply hex --local --persist-to ${STATE}`, { stdio: 'ignore' });
 const dev = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--persist-to', STATE,
-  '--var', 'DISABLE_LIMITS:1', '--var', 'GRACE_MS:2500', '--var', 'JOIN_WAIT_MS:4000', '--var', 'QUEUE_MS:7000', '--var', 'POLL_TTL_MS:3000', '--var', 'CLOCK_MS_PER_SEC:100'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  '--var', 'DISABLE_LIMITS:1', '--var', 'GRACE_MS:2500', '--var', 'JOIN_WAIT_MS:4000', '--var', 'QUEUE_MS:7000', '--var', 'POLL_TTL_MS:3000', '--var', 'CLOCK_MS_PER_SEC:100', '--var', 'COUNTDOWN_MS:1'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; dev.stdout.on('data', d => log += d); dev.stderr.on('data', d => log += d);
 const stop = () => { try { dev.kill('SIGTERM'); execSync('pkill -x workerd || true'); } catch { } };
 process.on('exit', stop);

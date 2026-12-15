@@ -19,6 +19,7 @@ export class Room {
   /* ---- helpers ---- */
   get grace() { return ms(this.env.GRACE_MS, GRACE); }
   get clockUnit() { return ms(this.env.CLOCK_MS_PER_SEC, 1000); }   // ms per clock second (tests run clocks fast)
+  get countdown() { return ms(this.env.COUNTDOWN_MS, 3000); }   // 3-2-1 before the first move; no clock runs during it
   get idle() { return ms(this.env.IDLE_MS, IDLE); }
   get joinWait() { return ms(this.env.JOIN_WAIT_MS, JOIN_WAIT); }
   color(seat) { return 1 + ((seat + this.r.flip) & 1); }          // seat 0 is red until sides are swapped
@@ -32,12 +33,12 @@ export class Room {
   clocks() {
     const { r } = this, g = r.g; if (!r.s.tm || !g.clock) return [0, 0];
     const run = r.phase === 'play' && !g.over ? this.board().turn - 1 : -1;
-    return g.clock.map((ms, i) => i === run ? Math.max(0, ms - (Date.now() - g.turnAt)) : ms);
+    return g.clock.map((ms, i) => i === run ? Math.max(0, ms - Math.max(0, Date.now() - g.turnAt)) : ms);
   }
   /* Takes the time used so far off the side to move and returns what it has left (Infinity without a clock). Call before the move is added. */
   charge() {
     const { r } = this, g = r.g; if (!r.s.tm || !g.clock) return Infinity;
-    const now = Date.now(), i = this.board().turn - 1; g.clock[i] = Math.max(0, g.clock[i] - (now - g.turnAt)); g.turnAt = now; return g.clock[i];
+    const now = Date.now(), i = this.board().turn - 1; g.clock[i] = Math.max(0, g.clock[i] - Math.max(0, now - g.turnAt)); g.turnAt = now; return g.clock[i];
   }
   /* After the turn changed: the alarm fires when the new side to move runs out of time. */
   arm() { const { r } = this, g = r.g; g.deadline = r.s.tm && g.clock ? Date.now() + g.clock[this.board().turn - 1] : 0; }
@@ -58,7 +59,7 @@ export class Room {
       code: r.code, public: r.public, rk: r.rk, auto: r.auto, s: r.s, phase: r.phase, flip: r.flip, gn: r.gn, host: r.host, sess: r.sess, rm: r.rematch,
       seats: r.seats.map(s => s && { uid: s.uid, name: s.name, av: s.av, cc: s.cc || '', rating: s.rating, kind: s.kind, ready: s.ready, online: this.online(s.uid) }),
       spec: this.socks().filter(w => w.deserializeAttachment().seat < 0).length,
-      g: r.phase === 'lobby' ? null : { mv: g.mv, over: g.over, why: g.why || '', path: g.path || [], delta: g.delta || [0, 0], clk: this.clocks() },
+      g: r.phase === 'lobby' ? null : { mv: g.mv, over: g.over, why: g.why || '', path: g.path || [], delta: g.delta || [0, 0], clk: this.clocks(), cd: g.mv.length || g.over ? 0 : Math.max(0, (g.t0 || 0) + this.countdown - Date.now()) },
     };
   }
   broadcast() {
@@ -213,7 +214,7 @@ export class Room {
   }
   start() {
     const { r } = this; r.phase = 'play'; r.gn++; r.rematch = [0, 0];
-    const now = Date.now(); r.g = { mv: [], over: 0, path: [], clock: [r.s.tm * this.clockUnit, r.s.tm * this.clockUnit], turnAt: now, deadline: r.s.tm ? now + r.s.tm * this.clockUnit : 0, t0: now };
+    const now = Date.now(); r.g = { mv: [], over: 0, path: [], clock: [r.s.tm * this.clockUnit, r.s.tm * this.clockUnit], turnAt: now + this.countdown, deadline: r.s.tm ? now + this.countdown + r.s.tm * this.clockUnit : 0, t0: now };
   }
   async on_move(ws, a, m) {
     const { r } = this, n = r.s.n, i = m.i;
