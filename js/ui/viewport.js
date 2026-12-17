@@ -5,24 +5,6 @@
      (--ah), and only the sheet that holds the field is lifted above the keyboard (--kb, --vt).
    CSS variables set on <html>: --aw / --ah (stable layout size), --kb (keyboard height), --vt (visual viewport offset).
    Classes: body.rot (sideways play), body.sh (short screen: compact game panel), html.kb (keyboard is open). */
-const phone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 700;
-/* Landscape gate: an upright phone is asked to turn. "Rotate screen" goes fullscreen and locks landscape, which turns the
-   screen for real where the browser allows it (Android Chrome); elsewhere the player turns the phone and the gate lifts itself. */
-let ROTSKIP = false; try { ROTSKIP = sessionStorage.getItem('hexRot') === '1'; } catch { }
-function rotGate() {
-  const need = phone() && innerWidth < innerHeight && !ROTSKIP, el = document.getElementById('rot');
-  if (el) el.hidden = !need;
-  document.body.classList.toggle('needrot', need);
-  if (!need) { const e = document.getElementById('rot-err'); if (e) e.hidden = true; }
-}
-function rotSkip() { ROTSKIP = true; try { sessionStorage.setItem('hexRot', '1'); } catch { } rotGate(); fit(); }
-function rotateNow() {
-  const fail = () => { document.getElementById('rot-err').hidden = false; };
-  try {
-    (document.fullscreenElement ? Promise.resolve() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }))
-      .then(() => screen.orientation.lock('landscape')).then(() => setTimeout(fit, 250)).catch(fail);
-  } catch { fail(); }
-}
 const VP = { w: 0, h: 0, typing: false, rot: false };
 const isTyping = () => { const a = document.activeElement; return !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit)$/.test(a.type))); };
 function fit() {
@@ -37,7 +19,6 @@ function fit() {
   d.style.setProperty('--aw', iw + 'px'); d.style.setProperty('--ah', VP.h + 'px');
   d.style.setProperty('--kb', kb + 'px'); d.style.setProperty('--vt', vt + 'px');
   d.classList.toggle('kb', kb > 40);
-  rotGate();
   if (b.classList.contains('ing') && (scrollY || scrollX)) scrollTo(0, 0);   // iOS pans the page to reveal a field; pan it back
   if (typing) { const m = document.getElementById('chat'); if (m && m.offsetParent) requestAnimationFrame(() => { m.scrollTop = 1e9; }); }
 }

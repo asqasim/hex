@@ -130,7 +130,7 @@ body.ing main {
   font-size: 12px;
   border-radius: 50%;
   object-fit: cover;
-  background-color: #3a2b20;
+  background-color: #2a2d33;
   box-shadow: 0 0 0 2px var(--c);
 }
 body.sh .pl .av {
@@ -235,7 +235,7 @@ body.sh .pl .av {
 @keyframes burst { 0% { transform: scale(.4); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
 
 /* Result screen: covers the game, lettering and two players face to face */
-#ov { --t: var(--hi); position: absolute; inset: 0; z-index: 6; display: none; overflow: auto; background: radial-gradient(ellipse at 50% 40%, #1b110de0, #07080af5); }
+#ov { --t: var(--hi); position: absolute; inset: 0; z-index: 6; display: none; overflow: auto; background: radial-gradient(ellipse at 50% 40%, #101216e0, #07080af5); }
 #ov.on { display: grid; }
 #ov[data-r=win] { --t: #9be0a6; }
 #ov[data-r=lose] { --t: #f08a85; }
