@@ -29,6 +29,7 @@ const Net = {
   },
   connectLobby() {
     if (!API.ok || this.lobby) return;
+    this.got = false;
     const s = this.lobby = new Sock('/ws/lobby', {
       status: st => { if (this.lobby !== s) return; this.live = st === 'open'; if (!this.live) this.searching = false; this.refresh(true); },
       msg: m => this.lobbyMsg(m),
@@ -43,7 +44,7 @@ const Net = {
   poke() { [this.lobby, this.room].forEach(s => s && s.poke()); if (API.ok && !this.lobby) this.connectLobby(); },
 
   lobbyMsg(m) {
-    if (m.t === 'lobby') { this.online = m.online; this.rooms = m.rooms; this.queued = m.queued; this.refresh(); }
+    if (m.t === 'lobby') { this.got = true; this.online = m.online; this.rooms = m.rooms; this.queued = m.queued; this.refresh(); }
     else if (m.t === 'queued') {
       if (m.off) { const was = this.searching; this.searching = false; if (was && m.why === 'timeout') toast('No opponent found right now. Try again, open a room, or play the computer.'); }
       else { this.searching = true; if (!this.qAt || Date.now() - this.qAt > 5000) this.qAt = Date.now(); }

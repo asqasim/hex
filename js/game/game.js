@@ -20,7 +20,6 @@ function kickoff(ms){
    every dialog, keyboard and system bar follows. This needs a tap (startGame runs from one; for online games the first tap
    on the board does it). Where the browser cannot lock the orientation (iPhone Safari), the CSS fallback in game.css
    rotates the game instead (body.rot, see ui/viewport.js). */
-const phone=()=>matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=700;
 function portraitHint(){
   if(!phone()||innerWidth>innerHeight||(screen.orientation&&/landscape/.test(screen.orientation.type)))return;
   try{const d=document.documentElement,lock=()=>screen.orientation.lock('landscape');

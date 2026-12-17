@@ -1,9 +1,8 @@
 /* Design tokens, fonts, reset and page shell.
    The game is the subject: a dark table, quiet graphite panels, one brass accent for actions.
    The only saturated colours are the two players' (red and blue). Small radius, 1 px lines, compact type. */
-@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(../fonts/barlow-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(../fonts/barlow-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Fredoka; font-weight: 300 700; font-display: swap; src: url(../fonts/fredoka-latin-wght-normal.woff2) format("woff2"); }
+@font-face { font-family: "Lilita One"; font-weight: 400; font-display: swap; src: url(../fonts/lilita-one-latin-400-normal.woff2) format("woff2"); }
 /* Flag emoji for Windows (which has none): only the flag characters come from this font */
 @font-face { font-family: "Twemoji Country Flags"; font-display: swap; unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E007F; src: url(../fonts/twemoji-country-flags.woff2) format("woff2"); }
 * {
@@ -12,14 +11,14 @@
 }
 :root {
   color-scheme: dark;
-  --stage: #17191c;    /* table */
-  --pn: #202328;       /* panels */
-  --pn2: #2a2e34;     /* buttons, headers, raised surfaces */
-  --in: #131518;       /* inputs and lists */
-  --ln: #3c4048;       /* borders */
-  --ln2: #2c2f35;      /* hairlines */
+  --stage: #221812;    /* table */
+  --pn: #2e2119;       /* panels */
+  --pn2: #3b2b21;     /* buttons, headers, raised surfaces */
+  --in: #1e140f;       /* inputs and lists */
+  --ln: #513d2e;       /* borders */
+  --ln2: #3d2d22;      /* hairlines */
   --tx: #e7e4dd;
-  --mu: #9b9ea5;
+  --mu: #be9470;
   --hi: #c9a063;       /* the one accent: primary actions, selection */
   --hit: #1c1508;      /* text on --hi */
   --lk: #d8b274;
@@ -34,8 +33,8 @@
   --sr: env(safe-area-inset-right, 0px);
   --sb: env(safe-area-inset-bottom, 0px);
   --sl: env(safe-area-inset-left, 0px);
-  --font: Barlow, "Segoe UI", system-ui, sans-serif;
-  --fc: "Barlow Condensed", Barlow, "Arial Narrow", sans-serif;
+  --font: Fredoka, "Trebuchet MS", system-ui, sans-serif;
+  --fc: "Lilita One", Fredoka, "Arial Rounded MT Bold", sans-serif;
 }
 html, body {
   margin: 0;
@@ -121,3 +120,15 @@ main:has(#s-online.on) {
     transition: none !important;
   }
 }
+
+/* Landscape gate for upright phones (see rotGate in ui/viewport.js) */
+#rot { position: fixed; inset: 0; z-index: 100; display: grid; align-content: center; justify-items: center; gap: .9rem; padding: 1.5rem; text-align: center; background: radial-gradient(ellipse at 50% 40%, #281c15, #140c09); }
+#rot[hidden] { display: none; }
+#rot h2 { margin: 0; font: 600 2.4rem var(--fc); letter-spacing: .04em; }
+#rot p { margin: 0; color: var(--mu); max-width: 26ch; }
+#rot .rot-err { color: #f0b3ae; max-width: 32ch; font-size: 14px; }
+#rot button.g3d { min-width: 220px; min-height: 54px; font-size: 1.4rem; }
+#rot a { color: var(--mu); font-size: 14px; padding: 8px; }
+.rot-ph { width: 92px; height: 92px; color: var(--hi); animation: turnph 2.4s ease-in-out infinite; }
+@keyframes turnph { 0%, 20% { transform: rotate(0); } 55%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+body.needrot main, body.needrot #gl { visibility: hidden; }
