@@ -24,30 +24,34 @@
   <section id="s-home" class="scr"></section>
   <section id="s-setup" class="scr"></section>
   <section id="s-online" class="scr"></section>
+  <section id="s-settings" class="scr"></section>
 
   <section id="s-game" class="scr">
    <div class="gm">
     <div class="gtop"><div class="pl" id="pl1"></div><span class="vs" id="gvs">vs</span><div class="pl" id="pl2"></div></div>
-    <div id="gb"><div class="bw"><div id="bsvg"></div></div><div id="gstat" role="status" hidden></div><div id="cd" aria-live="assertive" hidden></div></div>
-    <aside class="gside" aria-label="Game actions">
-        <button id="ub" class="g3d" onclick="undo()" aria-label="Undo"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></svg><span class="l">Undo</span></button>
-        <button id="mvb" class="g3d" onclick="sheet('gv')" aria-label="Moves"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="l">Moves</span><b id="mvc"></b></button>
-        <button id="cb" class="g3d" onclick="sheet()" aria-label="Chat"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg><span class="l">Chat</span><b id="un" class="unb"></b></button>
-        <button id="rb" class="g3d" onclick="roomsDrawer(true)" aria-label="Lobbies"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /><path d="M14 4h7" /><path d="M14 9h7" /><path d="M14 15h7" /><path d="M14 20h7" /></svg><span class="l">Lobbies</span></button>
-        <button id="sb2" class="g3d" onclick="settings()" aria-label="Settings"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="l">Settings</span></button>
-        <button id="mb" class="g3d" onclick="gmenu()" aria-label="Game menu"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg><span class="l">Menu</span></button>
-        <button id="resb" class="g3d p" hidden onclick="openResult()" aria-label="Show result"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a4 4 0 0 0 4 4M17 6h3v1a4 4 0 0 1-4 4"/></svg><span class="l">Result</span></button>
+    <div id="gb"><div class="bw"><div id="bsvg"></div></div></div>
+    <!-- Right column: recent moves, then the turn indicator or the result (rises from the bottom), then the actions -->
+    <aside class="gside">
+      <div class="gmv" id="gmv"><div class="mh"><span>Moves</span><span id="mvc"></span></div><ol id="mvl"></ol></div>
+      <div id="gstat" role="status" hidden></div>
+      <div id="ov">
+        <div class="card">
+          <h2 id="ot"></h2>
+          <p class="mu" id="osub"></p>
+          <div class="row">
+            <button class="p" onclick="rematch()">Rematch</button>
+            <button onclick="closeResult();leave()">Menu</button>
+          </div>
+        </div>
+      </div>
+      <div class="gbar">
+        <button id="ub" onclick="undo()" aria-label="Undo"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></svg><span class="l">Undo</span></button>
+        <button id="cb" onclick="sheet()" aria-label="Chat"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg><span class="l">Chat</span><b id="un"></b></button>
+        <button id="rb" onclick="roomsDrawer(true)" aria-label="Browse rooms"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /><path d="M14 4h7" /><path d="M14 9h7" /><path d="M14 15h7" /><path d="M14 20h7" /></svg><span class="l">Rooms</span></button>
+        <button id="mb" onclick="gmenu()" aria-label="Game menu"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg><span class="l">Menu</span></button>
+      </div>
+      <div id="gchat"></div>
     </aside>
-   </div>
-   <!-- Result: covers the whole game -->
-   <div id="ov" role="dialog" aria-label="Result">
-     <div id="confetti" aria-hidden="true"></div>
-     <div class="ov-in">
-       <h2 id="ot"></h2>
-       <p id="osub"></p>
-       <div id="duel"></div>
-       <div id="ovacts"></div>
-     </div>
    </div>
   </section>
 
@@ -102,10 +106,6 @@
     <div class="gs-h"><b>Chat</b><button class="ib" onclick="sheet()" aria-label="Close chat">&#10005;</button></div>
     <div id="gslot"></div>
   </div>
-  <div class="gs" id="gv" role="dialog" aria-label="Moves">
-    <div class="gs-h"><b>Moves</b><button class="ib" onclick="closeSheets()" aria-label="Close moves">&#10005;</button></div>
-    <ol id="mvl"></ol>
-  </div>
   <div class="gs" id="gm" role="dialog" aria-label="Game menu"></div>
 
   <div id="rooms" aria-label="Lobbies"></div>
@@ -127,7 +127,6 @@
 <script src="js/ui/flags.js"></script>
 <script src="js/ui/viewport.js"></script>
 <script src="js/ui/dialog.js"></script>
-<script src="js/ui/countdown.js"></script>
 <script src="js/net/api.js"></script>
 <script src="js/net/socket.js"></script>
 <script src="js/net/online.js"></script>

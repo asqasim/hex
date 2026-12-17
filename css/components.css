@@ -812,31 +812,3 @@ code { background: var(--in); padding: .05rem .35rem; border: 1px solid var(--ln
 .b .who .fl { margin-left: .3em; }
 .mi { width: 18px; height: 18px; vertical-align: middle; }
 .cmp button { display: grid; place-items: center; min-width: 38px; }
-
-/* Game buttons: chunky, with a lip that sinks when pressed. --bg face, --lip edge, --fg text. */
-button.g3d { --bg: #343a44; --lip: #171a1f; --fg: var(--tx); display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 46px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--bg); color: var(--fg); font: 600 1.15rem var(--fc); letter-spacing: .05em; text-transform: uppercase; box-shadow: inset 0 1px 0 #ffffff2e, 0 4px 0 var(--lip), 0 8px 14px #0006; transform: translateY(0); transition: transform .08s, box-shadow .08s, filter .12s; position: relative; }
-button.g3d:hover:not(:disabled), button.g3d:active:not(:disabled) { background: var(--bg); filter: brightness(1.12); }
-button.g3d:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 1px 0 #ffffff2e, 0 1px 0 var(--lip), 0 3px 8px #0006; }
-button.g3d.p { --bg: linear-gradient(#e6bf7a, #c4964f); --lip: #7a5a28; --fg: var(--hit); }
-button.g3d.blue { --bg: linear-gradient(#4a92da, #2f68a8); --lip: #1a3c64; --fg: #fff; }
-button.g3d.red { --bg: linear-gradient(#d25148, #a3322c); --lip: #5e1a17; --fg: #fff; }
-button.g3d.wide { width: 100%; }
-button.g3d .mi { width: 22px; height: 22px; flex: none; }
-button.g3d[hidden] { display: none; }
-.unb { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--r); color: #fff; font: 700 12px/20px var(--font); text-align: center; }
-.unb:empty { display: none; }
-
-/* Floating windows (see modal() in ui/dialog.js) */
-.ovl { position: absolute; top: var(--vt, 0px); bottom: var(--kb, 0px); left: 0; right: 0; display: none; place-items: center; grid-template-rows: minmax(0, 100%); grid-template-columns: minmax(0, 100%); padding: .8rem; background: #070809bf; z-index: 11; }
-.ovl.on { display: grid; }
-#au, #rcd, #conn { z-index: 13; }
-.mdl { width: min(420px, 100%); max-height: 100%; overflow: auto; padding: 1rem 1.1rem 1.2rem; border-radius: 16px; border-color: var(--ln); box-shadow: 0 24px 60px #000c; }
-.mdl.new { animation: rise .26s cubic-bezier(.2, .8, .2, 1); }
-.mdl-h { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .7rem; }
-.mdl-h h2 { margin: 0; font: 600 1.6rem var(--fc); letter-spacing: .03em; }
-.mdl-f { margin: 1rem 0 0; text-align: center; }
-.mdl .gm-g { margin-top: .6rem; }
-.mdl .tabpanel { min-height: 170px; }
-.mdl .row .g3d { flex: 1; }
-.mdl .mp-diag { line-height: 1.7; }
-.mdl .mp-list { height: min(50vh, 420px); min-height: 0; }

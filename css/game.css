@@ -1,3 +1,18 @@
+/* Game screen. Top: the two players (names, flags, clocks) around a quiet "vs". Middle: the board, with the turn
+   indicator and the result rising from its bottom-left corner (the empty corner of the rhombus). Right: a slim action rail. */
+#un {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  background: var(--r);
+  color: #fff;
+  padding: 0 .3rem;
+  font-size: 11px;
+  border-radius: 2px;
+}
+#un:empty {
+  display: none;
+}
 body.ing {
   overflow: hidden;
   overscroll-behavior: none;
@@ -22,13 +37,13 @@ body.ing main {
 }
 /* Board on the left, as large as the height allows; everything else (moves, turn, actions) in one column on its right. */
 .gm {
-  --tb: 34px;
-  --pw: 92px;
-  --gp: 1rem;
+  --tb: 30px;
+  --pw: 232px;
+  --gp: .9rem;
   --rg: .5rem;
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, calc((100cqh - var(--tb) - var(--rg)) * var(--ar, 1.7))) var(--pw);
+  grid-template-columns: min(calc(100cqw - var(--pw) - var(--gp)), calc((100cqh - var(--tb) - var(--rg)) * var(--ar, 1.7))) minmax(var(--pw), 360px);
   grid-template-rows: var(--tb) minmax(0, 1fr);
   grid-template-areas: "top rail" "board rail";
   column-gap: var(--gp);
@@ -164,7 +179,6 @@ body.sh .pl .av {
 }
 #gb {
   grid-area: board;
-  position: relative;
   min-width: 0;
   min-height: 0;
   display: grid;
@@ -184,92 +198,216 @@ body.sh .pl .av {
   height: 100%;
   filter: drop-shadow(0 16px 24px #000b);
 }
-/* Right rail: big buttons. Moves, chat, lobbies and settings stay closed until pressed. */
+/* Right column */
 .gside {
   grid-area: rail;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: .7rem;
+  gap: .5rem;
   min-height: 0;
-  padding-bottom: 4px;
+  min-width: 0;
 }
-.gside button.g3d {
-  flex: 0 1 76px;
+.gside [hidden] {
+  display: none;
+}
+/* Recent moves, newest first */
+.gmv {
+  flex: 1;
   min-height: 0;
-  width: 100%;
-  padding: 0;
+  display: flex;
   flex-direction: column;
-  gap: 3px;
+  background: #ffffff08;
+  border: 1px solid var(--ln2);
+  border-radius: 6px;
+  overflow: hidden;
 }
-.gside .l { font-size: .85rem; line-height: 1; }
-.gside button.g3d .mi { width: 24px; height: 24px; }
-#mvc { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--hi); color: var(--hit); font: 700 12px/20px var(--font); }
-#mvc:empty { display: none; }
-/* Moves panel, newest first */
-#mvl { flex: 1; min-height: 0; margin: .6rem 0 0; padding: .2rem 0; list-style: none; overflow-y: auto; scrollbar-width: thin; background: var(--in); border: 1px solid var(--ln2); border-radius: 10px; }
-#mvl li { display: grid; grid-template-columns: 2.4rem 14px 1fr; align-items: center; gap: .6rem; padding: 0 .8rem; min-height: 32px; font-size: 15px; color: var(--mu); }
-#mvl li .n { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .7; }
-#mvl li i { width: 12px; height: 14px; background: var(--c); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-#mvl li.new { color: var(--tx); font-weight: 600; background: #ffffff0d; }
-#mvl .empty { display: block; padding: .6rem .8rem; font-size: 13px; }
-/* Turn call-out: lettering in the empty bottom-left corner of the rhombus, no box */
-#gstat { position: absolute; left: 0; bottom: 0; z-index: 2; max-width: 30%; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; font: 600 clamp(1.1rem, 3.2cqw, 2.1rem)/1.05 var(--fc); letter-spacing: .03em; text-transform: uppercase; text-shadow: 0 2px 0 #000, 0 0 18px #000; pointer-events: none; }
-#gstat[hidden] { display: none; }
-#gstat > span { border-bottom: 4px solid var(--c); padding-bottom: 3px; }
-#gstat button { pointer-events: auto; }
-#gstat.up { animation: rise .34s cubic-bezier(.2, .8, .2, 1); }
-@keyframes rise { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
-
-/* 3, 2, 1, GO: big lettering over the board */
-#cd { --n: #e6bf7a; position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; pointer-events: none; background: radial-gradient(closest-side, #000000b3, #00000055 60%, transparent); }
-#cd[hidden] { display: none; }
-#cd[data-k="3"] { --n: #ef6a60; }
-#cd[data-k="2"] { --n: #66aaf0; }
-#cd[data-k="go"] { --n: #fff1cf; background: none; }
-#cd .num { grid-area: 1 / 1; font: 600 clamp(6rem, 34cqh, 15rem)/1 var(--fc); color: var(--n); -webkit-text-stroke: 3px #160f05; text-shadow: 0 8px 0 #160f05, 0 0 40px var(--n); animation: slam .9s cubic-bezier(.2, .9, .25, 1) both; }
-#cd .ring { grid-area: 1 / 1; width: min(52cqh, 60vw); aspect-ratio: .866; background: var(--n); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 5%, 5% 27.5%, 5% 72.5%, 50% 95%, 95% 72.5%, 95% 27.5%, 50% 5%); opacity: 0; animation: burst .9s ease-out; }
-#cd .line { grid-area: 2 / 1; margin-top: .6rem; font: 600 clamp(1.2rem, 5cqh, 2rem) var(--fc); letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 2px 0 #000, 0 0 14px #000; }
-#cd[data-k="go"] .line { visibility: hidden; }
-@keyframes slam { 0% { transform: scale(2.4); opacity: 0; } 28% { transform: scale(.92); opacity: 1; } 40% { transform: scale(1); } 82% { opacity: 1; } 100% { transform: scale(.8); opacity: .15; } }
-@keyframes burst { 0% { transform: scale(.4); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
-
-/* Result screen: covers the game, lettering and two players face to face */
-#ov { --t: var(--hi); position: absolute; inset: 0; z-index: 6; display: none; overflow: auto; background: radial-gradient(ellipse at 50% 40%, #101216e0, #07080af5); }
-#ov.on { display: grid; }
-#ov[data-r=win] { --t: #9be0a6; }
-#ov[data-r=lose] { --t: #f08a85; }
-.ov-in { margin: auto; width: min(620px, 100%); padding: 1rem; display: grid; justify-items: center; gap: .7rem; text-align: center; }
-#ot { margin: 0; font: 600 clamp(2.8rem, 12cqh, 5.5rem)/1 var(--fc); letter-spacing: .03em; color: var(--t); text-shadow: 0 5px 0 #000, 0 0 36px color-mix(in srgb, var(--t) 45%, transparent); overflow-wrap: anywhere; }
-#osub { margin: 0; color: var(--mu); font-size: 15px; }
-#ov.on #ot { animation: slamin .5s cubic-bezier(.2, .9, .25, 1) both; }
-@keyframes slamin { from { transform: scale(2); opacity: 0; } 60% { transform: scale(.94); opacity: 1; } to { transform: none; } }
-#duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 1rem; width: 100%; margin: .4rem 0; }
-.duel-p { display: grid; justify-items: center; gap: .3rem; min-width: 0; }
-.duel-p .face { position: relative; }
-.duel-p .av { width: clamp(56px, 15cqh, 96px); height: auto; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 4px var(--c); }
-.duel-p .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
-.duel-p .st { min-height: 1.4em; font: 600 1.05rem var(--fc); letter-spacing: .04em; text-transform: uppercase; color: var(--mu); }
-.duel-p.wants .st { color: var(--hi); }
-.duel-p.wants .av { box-shadow: 0 0 0 4px var(--hi), 0 0 28px var(--hi); }
-.duel-p.away .av { filter: grayscale(1); opacity: .5; }
-.hand { position: absolute; right: -16px; top: -12px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hi); color: var(--hit); box-shadow: 0 4px 0 #7a5a28; animation: raise .45s cubic-bezier(.2, 1.6, .4, 1) both, wave 1.1s .45s ease-in-out infinite; transform-origin: 50% 100%; }
-.hand .mi { width: 26px; height: 26px; }
-@keyframes raise { from { transform: translateY(24px) scale(.2); opacity: 0; } }
-@keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(18deg); } 30% { transform: rotate(-14deg); } }
-.score { align-self: center; font: 600 clamp(2rem, 9cqh, 3.4rem)/1 var(--fc); white-space: nowrap; }
-.score i { font-style: normal; color: var(--mu); padding: 0 .25em; }
-#ovacts { display: grid; justify-items: center; gap: .9rem; width: 100%; }
-#ovacts button.main { width: min(360px, 100%); min-height: 58px; font-size: 1.6rem; }
-#ovacts .more { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
-#ovacts .more button { min-height: 42px; font-size: 1rem; }
-#ovacts button.beat { animation: beat 1s ease-in-out infinite; }
-@keyframes beat { 50% { filter: brightness(1.3) drop-shadow(0 0 12px var(--hi)); } }
-#confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-#confetti i { position: absolute; left: var(--x); top: -20px; width: 12px; height: 14px; background: var(--c); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); opacity: 0; animation: fall 2.4s var(--d) ease-in forwards; }
-@keyframes fall { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(70vh) rotate(400deg); } }
-@media (prefers-reduced-motion: reduce) { #confetti { display: none; } #cd .ring { display: none; } }
-
+.mh {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  padding: .35rem .7rem;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--mu);
+  border-bottom: 1px solid var(--ln2);
+}
+#mvl {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: .2rem 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#mvl li {
+  display: grid;
+  grid-template-columns: 2rem 14px 1fr;
+  align-items: center;
+  gap: .4rem;
+  padding: 0 .7rem;
+  height: 24px;
+  font-size: 13px;
+  color: var(--mu);
+}
+#mvl li .n {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  opacity: .7;
+}
+#mvl li i {
+  width: 10px;
+  height: 10px;
+  background: var(--c);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+#mvl li.new {
+  color: var(--tx);
+  font-weight: 600;
+  background: #ffffff0d;
+}
+#mvl .empty {
+  display: block;
+  padding: .6rem .7rem;
+  height: auto;
+  font-size: 12px;
+}
+/* Turn indicator and result: quiet, and they rise into place from the bottom of the column */
+#gstat[hidden] {
+  display: none;
+}
+#gstat {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 40px;
+  padding: .4rem .7rem;
+  background: var(--pn2);
+  border: 1px solid var(--ln);
+  border-left: 3px solid var(--c);
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#gstat .d {
+  display: none;
+}
+#gstat > span {
+  flex: 1;
+  min-width: 0;
+}
+#gstat button {
+  flex: none;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+#gstat.up, #ov.on .card {
+  animation: rise .34s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes rise {
+  from {
+    transform: translateY(60%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+#ov {
+  flex: none;
+  display: none;
+}
+#ov.on {
+  display: block;
+}
+#ov .card {
+  display: grid;
+  grid-template-areas: "t" "s" "b";
+  gap: 0;
+  padding: .6rem .8rem .7rem;
+  text-align: left;
+  background: var(--pn2);
+  border: 1px solid var(--ln);
+  border-left: 3px solid var(--mu);
+  border-radius: 6px;
+}
+#ov[data-r=win] .card {
+  border-left-color: var(--ok);
+}
+#ov[data-r=lose] .card {
+  border-left-color: var(--bad);
+}
+#ov h2 {
+  grid-area: t;
+  margin: 0;
+  font: 600 1.35rem var(--fc);
+  letter-spacing: .04em;
+}
+#ov[data-r=win] h2 {
+  color: var(--ok);
+}
+#ov[data-r=lose] h2 {
+  color: var(--bad);
+}
+#ov p {
+  grid-area: s;
+  margin: 0;
+  font-size: 12px;
+}
+#ov .row {
+  grid-area: b;
+  flex-wrap: nowrap;
+  margin: .55rem 0 0;
+}
+#ov .row button {
+  flex: 1;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+}
+/* Action buttons: one row at the bottom of the column */
+.gbar {
+  flex: none;
+  display: flex;
+  gap: .4rem;
+}
+.gbar button {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  position: relative;
+}
+.gbar .l {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mu);
+  line-height: 1;
+}
+.gbar svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#gchat {
+  display: none;
+}
 /* Short screens (phones in landscape, including upright phones playing sideways) */
 body.sh #s-game.on {
   padding-top: max(.35rem, var(--st));
@@ -277,7 +415,7 @@ body.sh #s-game.on {
 }
 body.sh .gm {
   --tb: 26px;
-  --pw: 70px;
+  --pw: 210px;
   --gp: .6rem;
   --rg: .25rem;
 }
@@ -285,20 +423,39 @@ body.sh .pl .nm b {
   font-size: 14px;
 }
 body.sh .gside {
-  gap: .5rem;
+  gap: .35rem;
 }
-body.sh .gside button.g3d {
-  flex-basis: 58px;
-  border-radius: 10px;
+body.sh .gbar button {
+  height: 38px;
 }
-body.sh .gside .l { font-size: .75rem; }
-body.sh .gside button.g3d .mi { width: 20px; height: 20px; }
-body.sh .ov-in { gap: .35rem; padding: .5rem; }
-body.sh #duel { margin: 0; gap: .6rem; }
-body.sh .duel-p { gap: .15rem; }
-body.sh #ovacts { gap: .55rem; }
-body.sh #ovacts button.main { min-height: 44px; font-size: 1.3rem; }
-body.sh #ovacts .more button { min-height: 34px; padding: 0 12px; }
+body.sh .gbar .l {
+  display: none;
+}
+body.sh #gstat {
+  min-height: 34px;
+  padding: .25rem .6rem;
+  font-size: 13px;
+}
+body.sh #mvl li {
+  height: 21px;
+  font-size: 12px;
+}
+body.sh .mh {
+  padding: .25rem .6rem;
+}
+body.sh #ov .card {
+  padding: .45rem .7rem .55rem;
+}
+body.sh #ov h2 {
+  font-size: 1.15rem;
+}
+body.sh #ov .row {
+  margin-top: .4rem;
+}
+body.sh #ov .row button {
+  height: 30px;
+  min-height: 30px;
+}
 body.sh #dlg .card {
   padding: .9rem;
 }
@@ -312,16 +469,35 @@ body.sh .gm-b {
 body.sh .gm-b .big, body.sh .sw {
   min-height: 40px;
 }
-/* A tablet held upright: names, board, then the buttons in a row */
+/* Online game on a wide screen: the room chat is docked in the right-hand column */
+.wchat .gm {
+  --pw: 320px;
+}
+.wchat .gmv {
+  flex: none;
+  max-height: 9.5rem;
+}
+.wchat #gchat {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.wchat #gchat .chatc {
+  flex: 1;
+  height: auto;
+  margin: 0;
+}
+/* A tablet held upright: names, board, then the column's content under it */
 @media (orientation: portrait) and (min-width: 701px) {
   .gm {
     grid-template-columns: 1fr;
     grid-template-rows: var(--tb) auto auto;
     grid-template-areas: "top" "board" "rail";
-    align-content: center;
+    align-content: start;
   }
-  .gside { flex-direction: row; }
-  .gside button.g3d { flex: 0 1 96px; height: 76px; }
+  .gmv {
+    max-height: 9rem;
+  }
 }
 /* An upright phone that cannot lock its orientation (iPhone Safari) plays the game sideways: the game and its overlay
    layer (#gl) are rotated 90 degrees together, so chat, menu, rooms, dialogs and toasts open in the same orientation as the

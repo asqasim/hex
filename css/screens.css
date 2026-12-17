@@ -12,23 +12,28 @@
 .menu {
   grid-area: menu;
   display: grid;
-  gap: 12px;
+  gap: 6px;
 }
 .menu h1 {
   margin-bottom: 1.1rem;
 }
-.menu button.g3d {
-  justify-content: flex-start;
-  min-height: 56px;
-  font-size: 1.35rem;
+.menu button {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   text-align: left;
+  font-size: 14px;
+  padding: 0 14px;
 }
 .menu button small {
-  margin-left: auto;
-  font: 400 12px var(--font);
-  text-transform: none;
-  letter-spacing: 0;
-  opacity: .8;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--mu);
+}
+.menu button.p small {
+  color: #4a3a1c;
 }
 .art {
   grid-area: art;
@@ -95,10 +100,8 @@
   .home {
     gap: .6rem 2rem;
   }
-  .menu { gap: 8px; }
-  .menu button.g3d {
-    min-height: 40px;
-    font-size: 1.1rem;
+  .menu button {
+    min-height: 34px;
   }
 }
 
@@ -225,6 +228,15 @@
 .mp button, .mp-form button { min-height: 30px; padding: 0 12px; }
 .mp select, .mp input:not([type=checkbox]) { min-height: 30px; height: 30px; }
 .mp label { margin: 0; }
+.mp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 12px;
+  align-items: start;
+}
+.mp-main {
+  min-width: 0;
+}
 .mp-list {
   background: var(--pn);
   border: 1px solid var(--ln2);
@@ -277,6 +289,13 @@
 }
 .mp-pad {
   padding: 4px 0;
+}
+.mp-side {
+  min-width: 0;
+  padding: 12px;
+  background: var(--pn);
+  border: 1px solid var(--ln2);
+  border-radius: var(--rad);
 }
 .mp-blk {
   display: grid;
@@ -362,6 +381,13 @@
 .mp-form .mp-df .p {
   flex: 1;
 }
+@media (max-width: 860px) {
+  .mp-split { grid-template-columns: 1fr; }
+  .mp-side { order: -1; }
+  .mp-list { height: min(50vh, 400px); }
+  .mp .hm { display: none; }
+}
+
 /* Room panel: header, player rows, invite block, action row, rules grid */
 .mp-side .rh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; }
 .mp-side .rt { margin-right: auto; font-size: 15px; }
@@ -400,6 +426,7 @@
 .mp-side .rf .seg { flex-wrap: nowrap; }
 .mp-side .rf .seg button { min-width: 0; min-height: 30px; padding: 0 4px; }
 .mp-side .rs .chk { grid-column: 1 / -1; display: flex; align-items: center; color: var(--tx); font-size: 13px; }
+.mp-side .chatc { height: 170px; margin: 10px 0 0; }
 
 /* Room screen: code and icon actions on one bar, players, main action, chat. Settings and the room browser open on top. */
 .ib { width: 32px; min-height: 32px !important; height: 32px !important; padding: 0 !important; display: inline-grid; place-items: center; position: relative; flex: none; }
@@ -418,10 +445,11 @@
 .rv .ra { align-items: center; gap: 14px; margin-top: 10px; }
 .rv .ra .big { flex: none; min-width: 170px; }
 .rv .hint { margin: 0; }
+/* the chat takes what is left above the action bar, so the message box is never hidden behind it */
+.rv .chatc { height: clamp(110px, calc(100dvh - 232px), 420px); margin-top: 10px; }
 body.sh .rv-act { padding: 7px 10px; }
 body.sh .rv-go { height: 40px; min-width: 150px; }
-.pop-bg { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: 1rem; background: #070809bf; }
-.pop { width: 360px; max-width: 100%; max-height: 100%; overflow: auto; padding: 16px; background: var(--pn); border: 1px solid var(--ln); border-radius: 16px; box-shadow: 0 24px 60px #000c; }
+.pop { position: absolute; right: 0; top: 42px; z-index: 6; width: 320px; max-width: 100%; padding: 12px; background: var(--pn); border: 1px solid var(--ln); border-radius: var(--rad); box-shadow: 0 16px 36px #000b; }
 .pop-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .rf { display: grid; gap: 3px; margin: 0; font-size: 12px; color: var(--mu); }
 .rf select { width: 100%; }
@@ -454,6 +482,8 @@ body.sh .rv-go { height: 40px; min-width: 150px; }
 .rv .seat .sn small { grid-column: 1 / -1; }
 .rv .seat .av.ph { background: none; box-shadow: inset 0 0 0 1px var(--ln); border: 0; }
 
+/* ---- Online: two independent columns ---- */
+.mp-main > .mp-tabs { border-bottom: 1px solid var(--ln2); }
 .mp-sh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 12px; padding-bottom: 9px; border-bottom: 1px solid var(--ln2); }
 .mp-sh b { font-size: 15px; }
 .mp-sh .mp-stat { margin: 0; padding: 0; }
@@ -488,21 +518,5 @@ body.sh .rv-go { height: 40px; min-width: 150px; }
 .side button[aria-checked=true] { opacity: 1; border-color: #fff; box-shadow: 0 0 0 2px #0007, 0 6px 16px #0008; }
 .side .sd-r, .side .sd-r:hover:not(:disabled) { background: linear-gradient(#c8453e, #9a2e29); }
 .side .sd-b, .side .sd-b:hover:not(:disabled) { background: linear-gradient(#3f86cf, #2a5e9c); }
-.side .sd-x, .side .sd-x:hover:not(:disabled) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10.392' height='18'%3E%3Cpath d='M5.196 0L10.392 3V9L5.196 12L0 9V3ZM5.196 12V18' fill='none' stroke='%23fff' stroke-opacity='.16' stroke-width='.8'/%3E%3C/svg%3E") 0 0 / 10.392px 18px, linear-gradient(105deg, #9a2e29 15%, #2a5e9c 85%); }
-
-/* ---- Online menu and room: big buttons; lobbies, leaderboard, chat and settings open as windows ---- */
-.mp-home, .rv { max-width: 440px; margin: 0 auto; }
-.rv { max-width: 620px; }
-.mp-home .mp-sh b { font: 600 1.8rem var(--fc); }
-.play { display: grid; gap: 14px; }
-.play .mp-blk { margin: 6px 0 0; }
-.play > button.g3d { min-height: 58px; justify-content: flex-start; font-size: 1.35rem; }
-.play .row input#code { flex: 1; min-width: 0; height: 46px; letter-spacing: .14em; text-transform: uppercase; }
-.mp .play .row button.g3d { min-height: 46px; flex: none; }
-.mp button.g3d { min-height: 46px; padding: 0 18px; }
-.mp .play > button.g3d { min-height: 58px; }
-.tiles-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0 8px; }
-.mp .tiles-b button.g3d { flex-direction: column; gap: 4px; min-height: 84px; padding: 0 6px; }
-.tiles-b button.g3d .mi { width: 28px; height: 28px; }
-.rv .seat .av { width: 52px; height: 52px; }
-.rv-act button.rv-go.on { --bg: #2c4a35; --lip: #16281c; --fg: #c6ecce; }
+.side .sd-x, .side .sd-x:hover:not(:disabled) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38.11' height='33.00' viewBox='0 0 38.11 33.00'%3E%3Cpolygon points='18.45,16.15 9.53,21.30 0.61,16.15 0.61,5.85 9.53,0.70 18.45,5.85' fill='%23c0413a'/%3E%3Cpolygon points='37.50,16.15 28.58,21.30 19.66,16.15 19.66,5.85 28.58,0.70 37.50,5.85' fill='%232f6fb4'/%3E%3Cpolygon points='8.92,32.65 0.00,37.80 -8.92,32.65 -8.92,22.35 -0.00,17.20 8.92,22.35' fill='%232f6fb4'/%3E%3Cpolygon points='27.97,32.65 19.05,37.80 10.13,32.65 10.13,22.35 19.05,17.20 27.97,22.35' fill='%23c0413a'/%3E%3Cpolygon points='47.03,32.65 38.11,37.80 29.19,32.65 29.19,22.35 38.11,17.20 47.03,22.35' fill='%232f6fb4'/%3E%3Cpolygon points='18.45,49.15 9.53,54.30 0.61,49.15 0.61,38.85 9.53,33.70 18.45,38.85' fill='%23c0413a'/%3E%3Cpolygon points='37.50,49.15 28.58,54.30 19.66,49.15 19.66,38.85 28.58,33.70 37.50,38.85' fill='%232f6fb4'/%3E%3C/svg%3E") 0 0 / 38px 33px #1b1d21; }
+.side .sd-x span { position: relative; padding: 1px 12px; border-radius: 99px; background: #0009; }

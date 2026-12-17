@@ -8,8 +8,7 @@ function chatEl() {
   MSGS.forEach(m => drawMsg(m, false));
   return CH;
 }
-function setUnread(n) { UN = n; document.querySelectorAll('.unb').forEach(b => { b.textContent = n || ''; }); }
-function chatReset() { setUnread(0); MSGS = []; if (CH) CH.querySelector('#chat').innerHTML = ''; }
+function chatReset() { MSGS = []; if (CH) CH.querySelector('#chat').innerHTML = ''; }
 function say(m) {
   if (muted.has(m.uid)) return;
   MSGS.push(m); if (MSGS.length > 60) MSGS.shift();
@@ -28,16 +27,9 @@ function drawMsg(m, live) {
   if (!me) { A('Report', () => reportUser(m)); A('Mute', () => { muted.add(m.uid); toast(m.name + ' muted'); }); }
   d.onclick = () => d.classList.toggle('sel');
   box.append(d); box.scrollTop = 1e9;
-  if (live && !me && !$('#gs').classList.contains('on')) setUnread(UN + 1);
+  if (live && !me && !$('#gs').classList.contains('on') && $('#s-game').classList.contains('on') && !$('#s-game').classList.contains('wchat')) { UN++; $('#un').textContent = UN; }
 }
 function reportUser(m) { API.call('POST', '/api/report', { target: m.uid, room: RS && RS.room.code, reason: 'chat' }).then(() => toast('Report sent. Thank you.')).catch(e => toast(e.message)); }
 function setRep(w, t) { reply = w + ': ' + t.slice(0, 60); $('#rep').innerHTML = '<span></span><button aria-label="Cancel reply">✕</button>'; $('#rep span').textContent = 'Replying to ' + reply; $('#rep button').onclick = () => { reply = null; $('#rep').innerHTML = ''; }; $('#msg').focus(); }
 function send() { const t = $('#msg').value.trim(); if (!t) return; Net.send({ t: 'chat', text: t, reply }); reply = null; $('#rep').innerHTML = ''; $('#msg').value = ''; }
-/* Side panels (chat, moves): closed until asked for, one at a time. */
-function sheet(id = 'gs') {
-  const g = $('#' + id), open = !g.classList.contains('on');
-  closeSheets(); if (!open) return;
-  if (id === 'gs') { $('#gslot').append(chatEl()); setUnread(0); }
-  g.classList.add('on');
-  const m = g.querySelector('#chat'); if (m) m.scrollTop = 1e9;
-}
+function sheet() { const g = $('#gs'); if (!g.classList.contains('on')) { $('#gslot').append(chatEl()); $('#gm').classList.remove('on'); } g.classList.toggle('on'); UN = 0; $('#un').textContent = ''; if (g.classList.contains('on')) { const m = $('#chat'); if (m) m.scrollTop = 1e9; } }
