@@ -3,7 +3,7 @@
 /* ---- Home: the board is the hero, the menu is a short list ---- */
 .home {
   display: grid;
-  grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+  grid-template-columns: minmax(250px, 340px) minmax(0, 1fr);
   grid-template-areas: "menu art" "foot foot";
   gap: 1rem 3.5rem;
   min-height: calc(100dvh - 90px);
@@ -12,28 +12,23 @@
 .menu {
   grid-area: menu;
   display: grid;
-  gap: 6px;
+  gap: 12px;
 }
 .menu h1 {
   margin-bottom: 1.1rem;
 }
-.menu button {
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+.menu button.g3d {
+  justify-content: flex-start;
+  min-height: 56px;
+  font-size: 1.35rem;
   text-align: left;
-  font-size: 14px;
-  padding: 0 14px;
 }
-.menu button small {
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--mu);
-}
-.menu button.p small {
-  color: #4a3a1c;
+.menu button small.x {
+  margin-left: auto;
+  font: 400 12px var(--font);
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: .8;
 }
 .art {
   grid-area: art;
@@ -100,8 +95,10 @@
   .home {
     gap: .6rem 2rem;
   }
-  .menu button {
-    min-height: 34px;
+  .menu { gap: 8px; }
+  .menu button.g3d {
+    min-height: 40px;
+    font-size: 1.1rem;
   }
 }
 
@@ -228,15 +225,6 @@
 .mp button, .mp-form button { min-height: 30px; padding: 0 12px; }
 .mp select, .mp input:not([type=checkbox]) { min-height: 30px; height: 30px; }
 .mp label { margin: 0; }
-.mp-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 12px;
-  align-items: start;
-}
-.mp-main {
-  min-width: 0;
-}
 .mp-list {
   background: var(--pn);
   border: 1px solid var(--ln2);
@@ -262,10 +250,10 @@
   border-bottom: 1px solid var(--ln2);
 }
 .mp-list tbody tr[data-c]:hover td {
-  background: #262a30;
+  background: #261a3a;
 }
 .mp-list tr.sel td {
-  background: #34301f !important;
+  background: #261b38 !important;
 }
 .mp-list td.mp-act {
   text-align: right;
@@ -289,13 +277,6 @@
 }
 .mp-pad {
   padding: 4px 0;
-}
-.mp-side {
-  min-width: 0;
-  padding: 12px;
-  background: var(--pn);
-  border: 1px solid var(--ln2);
-  border-radius: var(--rad);
 }
 .mp-blk {
   display: grid;
@@ -327,8 +308,8 @@
   gap: 8px;
   margin-bottom: 12px;
   padding: 6px 10px;
-  background: #2f2a1c;
-  border: 1px solid #5a4a2f;
+  background: #221932;
+  border: 1px solid #3d2861;
   border-radius: var(--rad);
 }
 .mp-msg span:first-child {
@@ -381,20 +362,13 @@
 .mp-form .mp-df .p {
   flex: 1;
 }
-@media (max-width: 860px) {
-  .mp-split { grid-template-columns: 1fr; }
-  .mp-side { order: -1; }
-  .mp-list { height: min(50vh, 400px); }
-  .mp .hm { display: none; }
-}
-
 /* Room panel: header, player rows, invite block, action row, rules grid */
 .mp-side .rh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; }
 .mp-side .rt { margin-right: auto; font-size: 15px; }
 .chip { display: inline-block; padding: 0 7px; font-size: 12px; line-height: 20px; color: var(--mu); background: var(--pn2); border: 1px solid var(--ln); border-radius: var(--rad); }
 .chip.host { color: var(--hit); background: var(--hi); border-color: var(--hi); font-weight: 600; }
-.chip.rd { color: #a9dcb2; background: #1f3025; border-color: #36563f; font-weight: 600; }
-.chip.nr { color: #e6c274; background: #342b17; border-color: #5a4a22; }
+.chip.rd { color: #a9dcb2; background: #221736; border-color: #36563f; font-weight: 600; }
+.chip.nr { color: #e6c274; background: #211338; border-color: #351c60; }
 .chip.off { color: #eaa09c; background: #35201f; border-color: #5c3331; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .seats { display: grid; gap: 4px; }
@@ -426,7 +400,6 @@
 .mp-side .rf .seg { flex-wrap: nowrap; }
 .mp-side .rf .seg button { min-width: 0; min-height: 30px; padding: 0 4px; }
 .mp-side .rs .chk { grid-column: 1 / -1; display: flex; align-items: center; color: var(--tx); font-size: 13px; }
-.mp-side .chatc { height: 170px; margin: 10px 0 0; }
 
 /* Room screen: code and icon actions on one bar, players, main action, chat. Settings and the room browser open on top. */
 .ib { width: 32px; min-height: 32px !important; height: 32px !important; padding: 0 !important; display: inline-grid; place-items: center; position: relative; flex: none; }
@@ -445,11 +418,10 @@
 .rv .ra { align-items: center; gap: 14px; margin-top: 10px; }
 .rv .ra .big { flex: none; min-width: 170px; }
 .rv .hint { margin: 0; }
-/* the chat takes what is left above the action bar, so the message box is never hidden behind it */
-.rv .chatc { height: clamp(110px, calc(100dvh - 232px), 420px); margin-top: 10px; }
 body.sh .rv-act { padding: 7px 10px; }
 body.sh .rv-go { height: 40px; min-width: 150px; }
-.pop { position: absolute; right: 0; top: 42px; z-index: 6; width: 320px; max-width: 100%; padding: 12px; background: var(--pn); border: 1px solid var(--ln); border-radius: var(--rad); box-shadow: 0 16px 36px #000b; }
+.pop-bg { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: 1rem; background: #070809bf; }
+.pop { width: 360px; max-width: 100%; max-height: 100%; overflow: auto; padding: 16px; background: var(--pn); border: 1px solid var(--ln); border-radius: 16px; box-shadow: 0 24px 60px #000c; }
 .pop-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .rf { display: grid; gap: 3px; margin: 0; font-size: 12px; color: var(--mu); }
 .rf select { width: 100%; }
@@ -482,8 +454,6 @@ body.sh .rv-go { height: 40px; min-width: 150px; }
 .rv .seat .sn small { grid-column: 1 / -1; }
 .rv .seat .av.ph { background: none; box-shadow: inset 0 0 0 1px var(--ln); border: 0; }
 
-/* ---- Online: two independent columns ---- */
-.mp-main > .mp-tabs { border-bottom: 1px solid var(--ln2); }
 .mp-sh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 12px; padding-bottom: 9px; border-bottom: 1px solid var(--ln2); }
 .mp-sh b { font-size: 15px; }
 .mp-sh .mp-stat { margin: 0; padding: 0; }
@@ -501,8 +471,8 @@ body.sh .rv-go { height: 40px; min-width: 150px; }
 @keyframes pulse { 50% { opacity: .35; } }
 .rv-go { flex: none; min-width: 168px; height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; }
 .rv-go .mi { width: 18px; height: 18px; }
-.rv-go.on { background: #1f3025; border-color: #36563f; color: #a9dcb2; }
-.rv-go.on:hover:not(:disabled) { background: #26402d; border-color: #4a7556; }
+.rv-go.on { background: #221736; border-color: #36563f; color: #a9dcb2; }
+.rv-go.on:hover:not(:disabled) { background: #2b1d43; border-color: #4a7556; }
 .rv-go:disabled { opacity: .4; }
 @media (max-width: 560px) { .rv-act { flex-wrap: wrap; } .rv-act .st { flex-basis: 100%; } .rv-go { flex: 1; } }
 
@@ -518,5 +488,34 @@ body.sh .rv-go { height: 40px; min-width: 150px; }
 .side button[aria-checked=true] { opacity: 1; border-color: #fff; box-shadow: 0 0 0 2px #0007, 0 6px 16px #0008; }
 .side .sd-r, .side .sd-r:hover:not(:disabled) { background: linear-gradient(#c8453e, #9a2e29); }
 .side .sd-b, .side .sd-b:hover:not(:disabled) { background: linear-gradient(#3f86cf, #2a5e9c); }
-.side .sd-x, .side .sd-x:hover:not(:disabled) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38.11' height='33.00' viewBox='0 0 38.11 33.00'%3E%3Cpolygon points='18.45,16.15 9.53,21.30 0.61,16.15 0.61,5.85 9.53,0.70 18.45,5.85' fill='%23c0413a'/%3E%3Cpolygon points='37.50,16.15 28.58,21.30 19.66,16.15 19.66,5.85 28.58,0.70 37.50,5.85' fill='%232f6fb4'/%3E%3Cpolygon points='8.92,32.65 0.00,37.80 -8.92,32.65 -8.92,22.35 -0.00,17.20 8.92,22.35' fill='%232f6fb4'/%3E%3Cpolygon points='27.97,32.65 19.05,37.80 10.13,32.65 10.13,22.35 19.05,17.20 27.97,22.35' fill='%23c0413a'/%3E%3Cpolygon points='47.03,32.65 38.11,37.80 29.19,32.65 29.19,22.35 38.11,17.20 47.03,22.35' fill='%232f6fb4'/%3E%3Cpolygon points='18.45,49.15 9.53,54.30 0.61,49.15 0.61,38.85 9.53,33.70 18.45,38.85' fill='%23c0413a'/%3E%3Cpolygon points='37.50,49.15 28.58,54.30 19.66,49.15 19.66,38.85 28.58,33.70 37.50,38.85' fill='%232f6fb4'/%3E%3C/svg%3E") 0 0 / 38px 33px #1b1d21; }
-.side .sd-x span { position: relative; padding: 1px 12px; border-radius: 99px; background: #0009; }
+.side .sd-x, .side .sd-x:hover:not(:disabled) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 60'%3E%3Crect width='110' height='60' fill='%231d2128'/%3E%3Cg fill-opacity='.62'%3E%3Cpolygon points='0.00,-5.40 4.68,-2.70 4.68,2.70 0.00,5.40 -4.68,2.70 -4.68,-2.70' fill='%23c8453e'/%3E%3Cpolygon points='10.39,-5.40 15.07,-2.70 15.07,2.70 10.39,5.40 5.72,2.70 5.72,-2.70' fill='%233f86cf'/%3E%3Cpolygon points='20.78,-5.40 25.46,-2.70 25.46,2.70 20.78,5.40 16.11,2.70 16.11,-2.70' fill='%23c8453e'/%3E%3Cpolygon points='31.18,-5.40 35.85,-2.70 35.85,2.70 31.18,5.40 26.50,2.70 26.50,-2.70' fill='%23c8453e'/%3E%3Cpolygon points='41.57,-5.40 46.25,-2.70 46.25,2.70 41.57,5.40 36.89,2.70 36.89,-2.70' fill='%23c8453e'/%3E%3Cpolygon points='51.96,-5.40 56.64,-2.70 56.64,2.70 51.96,5.40 47.28,2.70 47.28,-2.70' fill='%233f86cf'/%3E%3Cpolygon points='62.35,-5.40 67.03,-2.70 67.03,2.70 62.35,5.40 57.68,2.70 57.68,-2.70' fill='%23c8453e'/%3E%3Cpolygon points='72.75,-5.40 77.42,-2.70 77.42,2.70 72.75,5.40 68.07,2.70 68.07,-2.70' fill='%233f86cf'/%3E%3Cpolygon points='83.14,-5.40 87.81,-2.70 87.81,2.70 83.14,5.40 78.46,2.70 78.46,-2.70' fill='%23c8453e'/%3E%3Cpolygon points='93.53,-5.40 98.21,-2.70 98.21,2.70 93.53,5.40 88.85,2.70 88.85,-2.70' fill='%233f86cf'/%3E%3Cpolygon points='103.92,-5.40 108.60,-2.70 108.60,2.70 103.92,5.40 99.25,2.70 99.25,-2.70' fill='%233f86cf'/%3E%3Cpolygon points='114.32,-5.40 118.99,-2.70 118.99,2.70 114.32,5.40 109.64,2.70 109.64,-2.70' fill='%233f86cf'/%3E%3Cpolygon points='5.20,3.60 9.87,6.30 9.87,11.70 5.20,14.40 0.52,11.70 0.52,6.30' fill='%23c8453e'/%3E%3Cpolygon points='15.59,3.60 20.26,6.30 20.26,11.70 15.59,14.40 10.91,11.70 10.91,6.30' fill='%23c8453e'/%3E%3Cpolygon points='25.98,3.60 30.66,6.30 30.66,11.70 25.98,14.40 21.30,11.70 21.30,6.30' fill='%23c8453e'/%3E%3Cpolygon points='36.37,3.60 41.05,6.30 41.05,11.70 36.37,14.40 31.70,11.70 31.70,6.30' fill='%233f86cf'/%3E%3Cpolygon points='46.77,3.60 51.44,6.30 51.44,11.70 46.77,14.40 42.09,11.70 42.09,6.30' fill='%233f86cf'/%3E%3Cpolygon points='57.16,3.60 61.83,6.30 61.83,11.70 57.16,14.40 52.48,11.70 52.48,6.30' fill='%233f86cf'/%3E%3Cpolygon points='67.55,3.60 72.23,6.30 72.23,11.70 67.55,14.40 62.87,11.70 62.87,6.30' fill='%233f86cf'/%3E%3Cpolygon points='77.94,3.60 82.62,6.30 82.62,11.70 77.94,14.40 73.27,11.70 73.27,6.30' fill='%233f86cf'/%3E%3Cpolygon points='88.33,3.60 93.01,6.30 93.01,11.70 88.33,14.40 83.66,11.70 83.66,6.30' fill='%233f86cf'/%3E%3Cpolygon points='98.73,3.60 103.40,6.30 103.40,11.70 98.73,14.40 94.05,11.70 94.05,6.30' fill='%233f86cf'/%3E%3Cpolygon points='109.12,3.60 113.80,6.30 113.80,11.70 109.12,14.40 104.44,11.70 104.44,6.30' fill='%233f86cf'/%3E%3Cpolygon points='119.51,3.60 124.19,6.30 124.19,11.70 119.51,14.40 114.83,11.70 114.83,6.30' fill='%233f86cf'/%3E%3Cpolygon points='0.00,12.60 4.68,15.30 4.68,20.70 0.00,23.40 -4.68,20.70 -4.68,15.30' fill='%23c8453e'/%3E%3Cpolygon points='10.39,12.60 15.07,15.30 15.07,20.70 10.39,23.40 5.72,20.70 5.72,15.30' fill='%233f86cf'/%3E%3Cpolygon points='20.78,12.60 25.46,15.30 25.46,20.70 20.78,23.40 16.11,20.70 16.11,15.30' fill='%23c8453e'/%3E%3Cpolygon points='31.18,12.60 35.85,15.30 35.85,20.70 31.18,23.40 26.50,20.70 26.50,15.30' fill='%23c8453e'/%3E%3Cpolygon points='41.57,12.60 46.25,15.30 46.25,20.70 41.57,23.40 36.89,20.70 36.89,15.30' fill='%23c8453e'/%3E%3Cpolygon points='51.96,12.60 56.64,15.30 56.64,20.70 51.96,23.40 47.28,20.70 47.28,15.30' fill='%233f86cf'/%3E%3Cpolygon points='62.35,12.60 67.03,15.30 67.03,20.70 62.35,23.40 57.68,20.70 57.68,15.30' fill='%233f86cf'/%3E%3Cpolygon points='72.75,12.60 77.42,15.30 77.42,20.70 72.75,23.40 68.07,20.70 68.07,15.30' fill='%233f86cf'/%3E%3Cpolygon points='83.14,12.60 87.81,15.30 87.81,20.70 83.14,23.40 78.46,20.70 78.46,15.30' fill='%233f86cf'/%3E%3Cpolygon points='93.53,12.60 98.21,15.30 98.21,20.70 93.53,23.40 88.85,20.70 88.85,15.30' fill='%233f86cf'/%3E%3Cpolygon points='103.92,12.60 108.60,15.30 108.60,20.70 103.92,23.40 99.25,20.70 99.25,15.30' fill='%233f86cf'/%3E%3Cpolygon points='114.32,12.60 118.99,15.30 118.99,20.70 114.32,23.40 109.64,20.70 109.64,15.30' fill='%233f86cf'/%3E%3Cpolygon points='5.20,21.60 9.87,24.30 9.87,29.70 5.20,32.40 0.52,29.70 0.52,24.30' fill='%23c8453e'/%3E%3Cpolygon points='15.59,21.60 20.26,24.30 20.26,29.70 15.59,32.40 10.91,29.70 10.91,24.30' fill='%233f86cf'/%3E%3Cpolygon points='25.98,21.60 30.66,24.30 30.66,29.70 25.98,32.40 21.30,29.70 21.30,24.30' fill='%23c8453e'/%3E%3Cpolygon points='36.37,21.60 41.05,24.30 41.05,29.70 36.37,32.40 31.70,29.70 31.70,24.30' fill='%23c8453e'/%3E%3Cpolygon points='46.77,21.60 51.44,24.30 51.44,29.70 46.77,32.40 42.09,29.70 42.09,24.30' fill='%233f86cf'/%3E%3Cpolygon points='57.16,21.60 61.83,24.30 61.83,29.70 57.16,32.40 52.48,29.70 52.48,24.30' fill='%23c8453e'/%3E%3Cpolygon points='67.55,21.60 72.23,24.30 72.23,29.70 67.55,32.40 62.87,29.70 62.87,24.30' fill='%233f86cf'/%3E%3Cpolygon points='77.94,21.60 82.62,24.30 82.62,29.70 77.94,32.40 73.27,29.70 73.27,24.30' fill='%23c8453e'/%3E%3Cpolygon points='88.33,21.60 93.01,24.30 93.01,29.70 88.33,32.40 83.66,29.70 83.66,24.30' fill='%233f86cf'/%3E%3Cpolygon points='98.73,21.60 103.40,24.30 103.40,29.70 98.73,32.40 94.05,29.70 94.05,24.30' fill='%233f86cf'/%3E%3Cpolygon points='109.12,21.60 113.80,24.30 113.80,29.70 109.12,32.40 104.44,29.70 104.44,24.30' fill='%233f86cf'/%3E%3Cpolygon points='119.51,21.60 124.19,24.30 124.19,29.70 119.51,32.40 114.83,29.70 114.83,24.30' fill='%233f86cf'/%3E%3Cpolygon points='0.00,30.60 4.68,33.30 4.68,38.70 0.00,41.40 -4.68,38.70 -4.68,33.30' fill='%23c8453e'/%3E%3Cpolygon points='10.39,30.60 15.07,33.30 15.07,38.70 10.39,41.40 5.72,38.70 5.72,33.30' fill='%233f86cf'/%3E%3Cpolygon points='20.78,30.60 25.46,33.30 25.46,38.70 20.78,41.40 16.11,38.70 16.11,33.30' fill='%23c8453e'/%3E%3Cpolygon points='31.18,30.60 35.85,33.30 35.85,38.70 31.18,41.40 26.50,38.70 26.50,33.30' fill='%23c8453e'/%3E%3Cpolygon points='41.57,30.60 46.25,33.30 46.25,38.70 41.57,41.40 36.89,38.70 36.89,33.30' fill='%233f86cf'/%3E%3Cpolygon points='51.96,30.60 56.64,33.30 56.64,38.70 51.96,41.40 47.28,38.70 47.28,33.30' fill='%23c8453e'/%3E%3Cpolygon points='62.35,30.60 67.03,33.30 67.03,38.70 62.35,41.40 57.68,38.70 57.68,33.30' fill='%23c8453e'/%3E%3Cpolygon points='72.75,30.60 77.42,33.30 77.42,38.70 72.75,41.40 68.07,38.70 68.07,33.30' fill='%233f86cf'/%3E%3Cpolygon points='83.14,30.60 87.81,33.30 87.81,38.70 83.14,41.40 78.46,38.70 78.46,33.30' fill='%233f86cf'/%3E%3Cpolygon points='93.53,30.60 98.21,33.30 98.21,38.70 93.53,41.40 88.85,38.70 88.85,33.30' fill='%233f86cf'/%3E%3Cpolygon points='103.92,30.60 108.60,33.30 108.60,38.70 103.92,41.40 99.25,38.70 99.25,33.30' fill='%233f86cf'/%3E%3Cpolygon points='114.32,30.60 118.99,33.30 118.99,38.70 114.32,41.40 109.64,38.70 109.64,33.30' fill='%233f86cf'/%3E%3Cpolygon points='5.20,39.60 9.87,42.30 9.87,47.70 5.20,50.40 0.52,47.70 0.52,42.30' fill='%23c8453e'/%3E%3Cpolygon points='15.59,39.60 20.26,42.30 20.26,47.70 15.59,50.40 10.91,47.70 10.91,42.30' fill='%23c8453e'/%3E%3Cpolygon points='25.98,39.60 30.66,42.30 30.66,47.70 25.98,50.40 21.30,47.70 21.30,42.30' fill='%23c8453e'/%3E%3Cpolygon points='36.37,39.60 41.05,42.30 41.05,47.70 36.37,50.40 31.70,47.70 31.70,42.30' fill='%233f86cf'/%3E%3Cpolygon points='46.77,39.60 51.44,42.30 51.44,47.70 46.77,50.40 42.09,47.70 42.09,42.30' fill='%233f86cf'/%3E%3Cpolygon points='57.16,39.60 61.83,42.30 61.83,47.70 57.16,50.40 52.48,47.70 52.48,42.30' fill='%233f86cf'/%3E%3Cpolygon points='67.55,39.60 72.23,42.30 72.23,47.70 67.55,50.40 62.87,47.70 62.87,42.30' fill='%233f86cf'/%3E%3Cpolygon points='77.94,39.60 82.62,42.30 82.62,47.70 77.94,50.40 73.27,47.70 73.27,42.30' fill='%23c8453e'/%3E%3Cpolygon points='88.33,39.60 93.01,42.30 93.01,47.70 88.33,50.40 83.66,47.70 83.66,42.30' fill='%233f86cf'/%3E%3Cpolygon points='98.73,39.60 103.40,42.30 103.40,47.70 98.73,50.40 94.05,47.70 94.05,42.30' fill='%233f86cf'/%3E%3Cpolygon points='109.12,39.60 113.80,42.30 113.80,47.70 109.12,50.40 104.44,47.70 104.44,42.30' fill='%233f86cf'/%3E%3Cpolygon points='119.51,39.60 124.19,42.30 124.19,47.70 119.51,50.40 114.83,47.70 114.83,42.30' fill='%23c8453e'/%3E%3Cpolygon points='0.00,48.60 4.68,51.30 4.68,56.70 0.00,59.40 -4.68,56.70 -4.68,51.30' fill='%23c8453e'/%3E%3Cpolygon points='10.39,48.60 15.07,51.30 15.07,56.70 10.39,59.40 5.72,56.70 5.72,51.30' fill='%23c8453e'/%3E%3Cpolygon points='20.78,48.60 25.46,51.30 25.46,56.70 20.78,59.40 16.11,56.70 16.11,51.30' fill='%23c8453e'/%3E%3Cpolygon points='31.18,48.60 35.85,51.30 35.85,56.70 31.18,59.40 26.50,56.70 26.50,51.30' fill='%233f86cf'/%3E%3Cpolygon points='41.57,48.60 46.25,51.30 46.25,56.70 41.57,59.40 36.89,56.70 36.89,51.30' fill='%23c8453e'/%3E%3Cpolygon points='51.96,48.60 56.64,51.30 56.64,56.70 51.96,59.40 47.28,56.70 47.28,51.30' fill='%233f86cf'/%3E%3Cpolygon points='62.35,48.60 67.03,51.30 67.03,56.70 62.35,59.40 57.68,56.70 57.68,51.30' fill='%233f86cf'/%3E%3Cpolygon points='72.75,48.60 77.42,51.30 77.42,56.70 72.75,59.40 68.07,56.70 68.07,51.30' fill='%23c8453e'/%3E%3Cpolygon points='83.14,48.60 87.81,51.30 87.81,56.70 83.14,59.40 78.46,56.70 78.46,51.30' fill='%233f86cf'/%3E%3Cpolygon points='93.53,48.60 98.21,51.30 98.21,56.70 93.53,59.40 88.85,56.70 88.85,51.30' fill='%233f86cf'/%3E%3Cpolygon points='103.92,48.60 108.60,51.30 108.60,56.70 103.92,59.40 99.25,56.70 99.25,51.30' fill='%23c8453e'/%3E%3Cpolygon points='114.32,48.60 118.99,51.30 118.99,56.70 114.32,59.40 109.64,56.70 109.64,51.30' fill='%233f86cf'/%3E%3Cpolygon points='5.20,57.60 9.87,60.30 9.87,65.70 5.20,68.40 0.52,65.70 0.52,60.30' fill='%23c8453e'/%3E%3Cpolygon points='15.59,57.60 20.26,60.30 20.26,65.70 15.59,68.40 10.91,65.70 10.91,60.30' fill='%23c8453e'/%3E%3Cpolygon points='25.98,57.60 30.66,60.30 30.66,65.70 25.98,68.40 21.30,65.70 21.30,60.30' fill='%23c8453e'/%3E%3Cpolygon points='36.37,57.60 41.05,60.30 41.05,65.70 36.37,68.40 31.70,65.70 31.70,60.30' fill='%23c8453e'/%3E%3Cpolygon points='46.77,57.60 51.44,60.30 51.44,65.70 46.77,68.40 42.09,65.70 42.09,60.30' fill='%23c8453e'/%3E%3Cpolygon points='57.16,57.60 61.83,60.30 61.83,65.70 57.16,68.40 52.48,65.70 52.48,60.30' fill='%233f86cf'/%3E%3Cpolygon points='67.55,57.60 72.23,60.30 72.23,65.70 67.55,68.40 62.87,65.70 62.87,60.30' fill='%233f86cf'/%3E%3Cpolygon points='77.94,57.60 82.62,60.30 82.62,65.70 77.94,68.40 73.27,65.70 73.27,60.30' fill='%23c8453e'/%3E%3Cpolygon points='88.33,57.60 93.01,60.30 93.01,65.70 88.33,68.40 83.66,65.70 83.66,60.30' fill='%233f86cf'/%3E%3Cpolygon points='98.73,57.60 103.40,60.30 103.40,65.70 98.73,68.40 94.05,65.70 94.05,60.30' fill='%23c8453e'/%3E%3Cpolygon points='109.12,57.60 113.80,60.30 113.80,65.70 109.12,68.40 104.44,65.70 104.44,60.30' fill='%233f86cf'/%3E%3Cpolygon points='119.51,57.60 124.19,60.30 124.19,65.70 119.51,68.40 114.83,65.70 114.83,60.30' fill='%233f86cf'/%3E%3Cpolygon points='0.00,66.60 4.68,69.30 4.68,74.70 0.00,77.40 -4.68,74.70 -4.68,69.30' fill='%23c8453e'/%3E%3Cpolygon points='10.39,66.60 15.07,69.30 15.07,74.70 10.39,77.40 5.72,74.70 5.72,69.30' fill='%23c8453e'/%3E%3Cpolygon points='20.78,66.60 25.46,69.30 25.46,74.70 20.78,77.40 16.11,74.70 16.11,69.30' fill='%23c8453e'/%3E%3Cpolygon points='31.18,66.60 35.85,69.30 35.85,74.70 31.18,77.40 26.50,74.70 26.50,69.30' fill='%23c8453e'/%3E%3Cpolygon points='41.57,66.60 46.25,69.30 46.25,74.70 41.57,77.40 36.89,74.70 36.89,69.30' fill='%23c8453e'/%3E%3Cpolygon points='51.96,66.60 56.64,69.30 56.64,74.70 51.96,77.40 47.28,74.70 47.28,69.30' fill='%23c8453e'/%3E%3Cpolygon points='62.35,66.60 67.03,69.30 67.03,74.70 62.35,77.40 57.68,74.70 57.68,69.30' fill='%233f86cf'/%3E%3Cpolygon points='72.75,66.60 77.42,69.30 77.42,74.70 72.75,77.40 68.07,74.70 68.07,69.30' fill='%23c8453e'/%3E%3Cpolygon points='83.14,66.60 87.81,69.30 87.81,74.70 83.14,77.40 78.46,74.70 78.46,69.30' fill='%23c8453e'/%3E%3Cpolygon points='93.53,66.60 98.21,69.30 98.21,74.70 93.53,77.40 88.85,74.70 88.85,69.30' fill='%233f86cf'/%3E%3Cpolygon points='103.92,66.60 108.60,69.30 108.60,74.70 103.92,77.40 99.25,74.70 99.25,69.30' fill='%23c8453e'/%3E%3Cpolygon points='114.32,66.60 118.99,69.30 118.99,74.70 114.32,77.40 109.64,74.70 109.64,69.30' fill='%233f86cf'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; text-shadow: 0 1px 3px #000c; }
+
+/* ---- Online menu and room: big buttons; lobbies, leaderboard, chat and settings open as windows ---- */
+.mp-home, .rv { max-width: 440px; margin: 0 auto; }
+.rv { max-width: 620px; }
+.mp-home .mp-sh b { font: 600 1.8rem var(--fc); }
+.play { display: grid; gap: 14px; }
+.play .mp-blk { margin: 6px 0 0; }
+.play > button.g3d { min-height: 58px; justify-content: flex-start; font-size: 1.35rem; }
+.play .row input#code { flex: 1; min-width: 0; height: 46px; letter-spacing: .14em; text-transform: uppercase; }
+.mp .play .row button.g3d { min-height: 46px; flex: none; }
+.mp button.g3d { min-height: 46px; padding: 0 18px; }
+.mp .play > button.g3d { min-height: 58px; }
+.tiles-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0 8px; }
+.mp .tiles-b button.g3d { flex-direction: column; gap: 4px; min-height: 84px; padding: 0 6px; }
+.tiles-b button.g3d .mi { width: 28px; height: 28px; }
+.rv .seat .av { width: 52px; height: 52px; }
+.rv-act button.rv-go.on { --bg: #2c4a35; --lip: #1b122b; --fg: #c6ecce; }
+
+/* Home menu: faces on the right of the big buttons */
+.menu button .lbl { display: grid; gap: 1px; text-align: left; line-height: 1.05; }
+.menu button .lbl small { margin: 0; font: 400 12px var(--font); text-transform: none; letter-spacing: 0; opacity: .85; }
+.menu .stack { margin-left: auto; display: flex; align-items: center; padding-left: 8px; }
+.menu .stack > * { width: 34px; height: 34px; flex: none; margin-left: -9px; border-radius: 50%; box-shadow: 0 0 0 2px var(--lip); background: #251939; }
+.menu .stack > :first-child { margin-left: 0; }
+.menu .stack img.av { width: 34px; height: 34px; object-fit: cover; }
+.menu .stack .pp { display: grid; place-items: center; background: var(--c); margin-left: -5px; box-shadow: 0 0 0 2px #fff; }
+.menu .stack .pp svg { width: 22px; height: 22px; fill: #fff; margin-top: 2px; }
+@media (max-height: 480px) { .menu .stack > *, .menu .stack img.av { width: 24px; height: 24px; } .menu .stack .pp svg { width: 16px; height: 16px; } }
+.menu button .lbl { white-space: nowrap; }
+@media (max-width: 420px) { .menu .stack > *, .menu .stack img.av { width: 26px; height: 26px; } }

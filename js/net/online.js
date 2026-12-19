@@ -18,7 +18,7 @@ const Net = {
   lobby: null, room: null, live: false, online: 0, rooms: [], queued: 0,
   searching: false, qAt: 0, rk: false,      // quick play
   busy: false, joining: '', pend: '', psig: '', lsig: '', paneRoom: '',
-  tab: 'lobbies', dlg: false, sel: '',      // Multiplayer screen: current tab, Create Room form open, selected room in the list
+  dlg: false, sel: '',      // Multiplayer screen: Create Room form open, selected room in the list
   setOpen: false, rdOpen: false, ask: '', note: '', code: '',                       // message shown in the right-hand panel after a failed join; code typed in Join by code
 
   /* Called once the server session is ready (at start-up, or after a retry). */
@@ -29,6 +29,7 @@ const Net = {
   },
   connectLobby() {
     if (!API.ok || this.lobby) return;
+    this.got = false;
     const s = this.lobby = new Sock('/ws/lobby', {
       status: st => { if (this.lobby !== s) return; this.live = st === 'open'; if (!this.live) this.searching = false; this.refresh(true); },
       msg: m => this.lobbyMsg(m),
@@ -43,7 +44,7 @@ const Net = {
   poke() { [this.lobby, this.room].forEach(s => s && s.poke()); if (API.ok && !this.lobby) this.connectLobby(); },
 
   lobbyMsg(m) {
-    if (m.t === 'lobby') { this.online = m.online; this.rooms = m.rooms; this.queued = m.queued; this.refresh(); }
+    if (m.t === 'lobby') { this.got = true; this.online = m.online; this.rooms = m.rooms; this.queued = m.queued; this.refresh(); }
     else if (m.t === 'queued') {
       if (m.off) { const was = this.searching; this.searching = false; if (was && m.why === 'timeout') toast('No opponent found right now. Try again, open a room, or play the computer.'); }
       else { this.searching = true; if (!this.qAt || Date.now() - this.qAt > 5000) this.qAt = Date.now(); }
@@ -57,7 +58,7 @@ const Net = {
     refreshHome();
     if (this.rdOpen) drawRooms();
     if (CUR !== 'online') return;
-    const pk = [this.searching, this.live, !!this.lobby, this.busy, this.joining, API.ok, this.tab, this.note].join('|');
+    const pk = [this.searching, this.live, !!this.lobby, this.busy, this.joining, API.ok, this.note].join('|');
     const lk = [this.online, this.rooms.map(r => r.code + r.players + r.phase + r.spec).join(), this.queued].join('|');
     /* While the Create Room form is open, only an explicit change rebuilds the screen (the form keeps its own values). */
     if (force || (pk !== this.psig && !this.dlg)) { this.psig = pk; this.lsig = lk; onl(); }
@@ -117,6 +118,8 @@ const Net = {
     clearTimeout(this.jt); this.joining = ''; this.paneRoom = '';
     if (this.room) { if (!quiet) this.room.send({ t: 'leave' }); this.room.close(); this.room = null; }
     RS = null;
+    if ($('#gs').classList.contains('on')) closeSheets();
+    setUnread(0);
   },
   roomMsg(m) {
     if (m.t === 'state') { if (this.joining) { this.joining = ''; clearTimeout(this.jt); this.retried = false; } RS = m; this.sync(); }
@@ -128,6 +131,8 @@ const Net = {
     if (!RS) return;
     const { room: r, you } = RS;
     if (r.phase !== 'lobby') return syncGame(r, you);
+    /* The opponent left after a finished game: stay on the result and let the player choose where to go. */
+    if (CUR === 'game' && G && G.mode === 'online' && G.over && G.code === r.code) { G.toLobby = true; return paintOver(); }
     /* The room lives in the right-hand panel of the Multiplayer screen; only a started game takes over the whole screen. */
     if (CUR !== 'online') { if (G && G.mode === 'online') G = null; this.paneRoom = r.code; show('online'); }
     else if (this.paneRoom !== r.code) { this.paneRoom = r.code; onl(); }
