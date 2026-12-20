@@ -16,17 +16,17 @@ def new_page(br, errs, name):
 def boot(pg):
     pg.goto(B); pg.wait_for_function("API.ok === true && Net.live === true", timeout=15000)
 def goto_online(pg):
-    pg.evaluate("show('online')"); pg.wait_for_selector("text=Create room")
+    pg.evaluate("show('online')"); pg.wait_for_selector("text=New room")
 def create_room(pg, pub, n=None, tm=None, swp=None):
     """Create Room... -> dialog -> choose rules -> Create"""
-    pg.get_by_role("button", name=re.compile("Create room", re.I)).click(); pg.wait_for_selector(".mp-form")
+    pg.get_by_role("button", name=re.compile("New room", re.I)).click(); pg.wait_for_selector(".mp-form")
     pg.locator('.mp-form .seg button').nth(0 if pub else 1).click()
     if n is not None: pg.locator(".mp-form [role=radio]", has_text=f"{n}×{n}").click()
     if tm is not None: pg.evaluate(f"rcPick('tm', {tm})")
     if swp is not None and bool(swp) != pg.evaluate("!!RC.swp"): pg.locator(".mp-form [role=switch]").click()
     pg.locator(".mp-form .mp-df button.p").click()
 def join_by_code(pg, code):
-    pg.fill("#code", code); pg.locator('#mp-side button:text-is("Join")').click()
+    pg.fill("#code", code); pg.locator('.wfoot .jc button').click()
 
 with sync_playwright() as p:
     br = p.chromium.launch(); errs = []
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # ---- private room: create, join by code, ready, start, play, win ----
     ca, A = new_page(br, errs, "A"); cb, Bp = new_page(br, errs, "B")
     boot(A); boot(Bp); goto_online(A); goto_online(Bp)
-    A.get_by_role("button", name=re.compile("Create room", re.I)).click(); A.wait_for_selector(".mp-form")
+    A.get_by_role("button", name=re.compile("New room", re.I)).click(); A.wait_for_selector(".mp-form")
     check("Create Room opens the settings form in the right-hand panel and creates nothing yet", A.evaluate("!Net.busy && !Net.room && !Net.joining"))
     A.keyboard.press("Escape"); A.wait_for_selector(".mp-form", state="detached", timeout=3000)
     check("Escape closes the form without creating a room", A.evaluate("!Net.busy && !Net.room && !Net.joining && CUR === 'online'"))
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     boot(A); boot(Bp); goto_online(A); goto_online(Bp)
     create_room(A, pub=1, n=7, tm=0, swp=1); A.wait_for_function("CUR === 'online' && RS && RS.room.phase === 'lobby'", timeout=10000)
     Bp.wait_for_function("Net.rooms.length >= 1", timeout=8000)
-    pub_code = A.evaluate("RS.room.code"); Bp.click("#mp-lt"); row = Bp.locator(f'#rooms [data-c="{pub_code}"]'); row.wait_for()
+    pub_code = A.evaluate("RS.room.code"); row = Bp.locator(f'#s-online [data-c="{pub_code}"]'); row.wait_for()
     txt = row.inner_text(); check("list row shows host, board, timer and players", "×7" in txt and "1/2" in txt, txt)
     row.click(); check("clicking a row selects it", "sel" in (row.get_attribute("class") or ""))
     row.locator("button").click()
@@ -87,32 +87,12 @@ with sync_playwright() as p:
     Bp.wait_for_function("CUR === 'game'", timeout=8000)
     ca2, W = new_page(br, errs, "W"); boot(W); goto_online(W)
     W.wait_for_function(f"Net.rooms.some(r => r.code === '{pub_code}' && r.players === 2 && r.phase === 'play')", timeout=10000)
-    W.click("#mp-lt"); wr = W.locator(f'#rooms [data-c="{pub_code}"]')
+    wr = W.locator(f'#s-online [data-c="{pub_code}"]')
     check("a game in progress offers Watch instead of Join", wr.locator("button").inner_text() == "Watch")
     wr.locator("button").click(); W.wait_for_function("RS && RS.you.seat === -1", timeout=10000)
     check("watching puts you in as a spectator", True)
     ca2.close()
     ca.close(); cb.close()
-
-    # ---- quick play: two searchers are paired and the game starts by itself ----
-    ca, A = new_page(br, errs, "A"); cb, Bp = new_page(br, errs, "B")
-    boot(A); boot(Bp); goto_online(A); goto_online(Bp)
-    A.get_by_role("button", name=re.compile("Quick Play")).click(); A.wait_for_selector("text=Finding a player")
-    check("'Finding a player' shows in the right-hand panel while waiting", True)
-    check("quick play button shows how many players are available", re.search(r"quick play \(\d+ available\)", Bp.inner_text("#mp-side").lower()) is not None)
-    Bp.get_by_role("button", name=re.compile("Quick Play")).click()
-    A.wait_for_function("CUR === 'game'", timeout=15000); Bp.wait_for_function("CUR === 'game'", timeout=15000)
-    check("quick play pairs two players straight into a game", A.evaluate("G.mode") == "online" and A.evaluate("G.n") == 11)
-    ca.close(); cb.close()
-
-    # ---- quick play alone: options appear and cancelling works; leaving the screen cancels the search ----
-    ca, A = new_page(br, errs, "A"); boot(A); goto_online(A)
-    A.get_by_role("button", name=re.compile("Quick Play")).click(); A.wait_for_selector("text=Finding a player")
-    A.wait_for_selector("text=No opponent yet", timeout=30000)
-    check("after 20 s the player is offered other options", A.get_by_role("button", name="Open a public room…").count() == 1 and A.get_by_role("button", name="Play the computer").count() == 1)
-    A.get_by_role("button", name="Play the computer").click(); A.wait_for_function("CUR === 'setup'", timeout=3000)
-    check("choosing the computer cancels the search", A.evaluate("Net.searching") is False)
-    ca.close()
 
     # ---- invite link joins straight away ----
     ca, A = new_page(br, errs, "A"); cb, Bp = new_page(br, errs, "B")
@@ -125,10 +105,10 @@ with sync_playwright() as p:
     ca, A = new_page(br, errs, "A"); cb, Bp = new_page(br, errs, "B"); cc, Cp = new_page(br, errs, "C")
     boot(A); boot(Bp); boot(Cp); goto_online(A); goto_online(Bp); goto_online(Cp)
     create_room(Cp, pub=1); Cp.wait_for_function("RS && RS.room.code"); other = Cp.evaluate("RS.room.code")
-    check("menu in the right-hand panel offers Create Room, Quick Play and Join by code", all(t in A.inner_text("#mp-side").lower() for t in ["create room", "quick play", "join by code"]))
-    check("lobbies and leaderboard are closed windows, not part of the screen", A.locator(".mp-list").count() == 0 and not A.evaluate("Net.rdOpen"))
+    check("online screen is one window: Lobbies and Leaderboard tabs, Join by code, + New room, and no Quick Play", A.locator("[role=tab]").count() == 2 and A.locator(".wfoot .jc input").count() == 1 and A.locator("button.newroom").count() == 1 and "quick" not in A.inner_text("#s-online").lower())
+    check("no 'Connected' text while connected, and Test connection is the last thing on the page", "connected" not in A.inner_text(".wtabs").lower() and A.evaluate("document.querySelector('.mp-foot a').textContent") == "Test connection" and A.evaluate("(()=>{const f=document.querySelector('.mp-foot').getBoundingClientRect(),w=document.querySelector('.win').getBoundingClientRect();return f.top>=w.bottom})()"))
     create_room(A, pub=1); A.wait_for_function("RS && RS.room.code"); mine = A.evaluate("RS.room.code")
-    check("a created room replaces the lobby list with the room screen", A.evaluate("CUR") == "online" and A.locator("#mp-side .play").count() == 0 and mine in A.inner_text("#rv"))
+    check("a created room replaces the lobby list with the room screen", A.evaluate("CUR") == "online" and A.locator(".wtabs").count() == 0 and mine in A.inner_text("#rv"))
     check("the room code is 6 characters with no dashes", re.match(r"^[A-Z0-9]{6}$", mine) is not None, mine)
     Bp.wait_for_function(f"Net.rooms.some(r => r.code === '{mine}')", timeout=8000)
     join_by_code(Bp, mine); Bp.wait_for_function("RS && RS.you.seat === 1", timeout=8000)
@@ -145,13 +125,13 @@ with sync_playwright() as p:
     check("the browse drawer lists other open rooms while you stay in yours", A.locator("#rooms [data-c]").count() >= 2 and A.evaluate("!!RS && CUR === 'online'"))
     A.locator("#rooms [data-c] button:not([disabled])").first.click(); A.wait_for_function(f"RS && RS.room.code === '{other}'", timeout=8000)
     check("joining another room from the drawer leaves yours and moves you there", A.evaluate("CUR") == "online" and not A.locator("#rooms.on").count())
-    A.get_by_role("button", name=re.compile("Leave room|Close room")).click(); A.wait_for_selector("#mp-side >> text=Join by code")
-    check("leaving a room returns to the lobby list", A.evaluate("!RS && CUR === 'online'") and A.locator("#mp-side .play").count() == 1)
-    A.get_by_role("button", name=re.compile("Create room", re.I)).click(); A.wait_for_selector(".mp-form")
+    A.get_by_role("button", name=re.compile("Leave room|Close room")).click(); A.wait_for_selector(".wfoot")
+    check("leaving a room returns to the lobby list", A.evaluate("!RS && CUR === 'online'") and A.locator(".wtabs").count() == 1)
+    A.get_by_role("button", name=re.compile("New room", re.I)).click(); A.wait_for_selector(".mp-form")
     check("Create Room asks for public/private and the rules before creating anything", A.locator(".mp-form .seg button").count() == 2 and A.locator(".mp-form .opts").count() == 2 and A.evaluate("!Net.room && !Net.busy"))
     A.get_by_role("button", name="Cancel").click()
     Bp.get_by_role("button", name=re.compile("Leave room|Close room")).click(); Bp.wait_for_selector("#code")
-    A.get_by_role("button", name=re.compile("Create room", re.I)).click(); A.wait_for_selector(".mp-form"); A.locator(".mp-form .mp-df button.p").click(); A.wait_for_function("RS && RS.room.code", timeout=8000)
+    A.get_by_role("button", name=re.compile("New room", re.I)).click(); A.wait_for_selector(".mp-form"); A.locator(".mp-form .mp-df button.p").click(); A.wait_for_function("RS && RS.room.code", timeout=8000)
     join_by_code(Bp, A.evaluate("RS.room.code")); Bp.get_by_role("button", name="I'm ready").click()
     A.wait_for_function("RS.room.seats[1] && RS.room.seats[1].ready", timeout=8000); A.locator("button:has-text('Start game')").click()
     A.wait_for_function("CUR === 'game'", timeout=8000); Bp.wait_for_function("CUR === 'game'", timeout=8000)
@@ -164,11 +144,11 @@ with sync_playwright() as p:
     # ---- private rooms are listed with a lock and need their code ----
     ca, A = new_page(br, errs, "A"); cb, Bp = new_page(br, errs, "B")
     boot(A); boot(Bp); goto_online(A); goto_online(Bp)
-    create_room(A, pub=0); A.wait_for_function("RS && RS.room.code"); pc = A.evaluate("RS.room.code"); Bp.click("#mp-lt"); Bp.wait_for_selector("[data-c] .lk", timeout=8000)
-    check("a private room shows in the list with a lock and without its code", pc not in Bp.inner_text("#rooms") and Bp.locator("[data-c] .lk").count() >= 1)
+    create_room(A, pub=0); A.wait_for_function("RS && RS.room.code"); pc = A.evaluate("RS.room.code"); Bp.wait_for_selector("[data-c] .lk", timeout=8000)
+    check("a private room shows in the list with a lock and without its code", pc not in Bp.inner_text("#s-online") and Bp.locator("[data-c] .lk").count() >= 1)
     Bp.locator("[data-c]:has(.lk) button").first.click(); Bp.wait_for_selector("#ask")
     Bp.fill("#ask", "ZZZZZZ"); Bp.locator(".ask button").click(); Bp.wait_for_selector("text=This room does not exist", timeout=5000) if False else None
-    Bp.wait_for_function("!Net.joining && !RS", timeout=8000); Bp.click("#mp-lt")
+    Bp.wait_for_function("!Net.joining && !RS", timeout=8000)
     check("a wrong code does not get you in", Bp.evaluate("!RS"))
     Bp.locator("[data-c]:has(.lk) button").first.click(); Bp.wait_for_selector("#ask"); Bp.fill("#ask", pc.lower()); Bp.locator(".ask button").click()
     Bp.wait_for_function("RS && RS.room.code", timeout=8000)
@@ -177,9 +157,11 @@ with sync_playwright() as p:
 
     # ---- leaderboard window ----
     ca, A = new_page(br, errs, "A"); boot(A); goto_online(A)
-    A.get_by_role("button", name="Leaderboard").click(); A.wait_for_selector("#lbm #mlb tr", timeout=8000)
-    check("Leaderboard opens as a window", A.locator("#lbm .mdl-x").count() == 1 and A.locator("#mlt button").count() >= 2)
-    A.locator("#lbm .mdl-x").click(); check("and its cross closes it", not A.evaluate("modalOpen('lbm')"))
+    A.evaluate("show('home')"); A.get_by_role("button", name=re.compile("Play online")).click(); A.wait_for_selector(".rm-list")
+    check("Play online shows the room list at once, with the Lobbies tab open", A.locator("[role=tab][aria-selected=true]").inner_text().strip().startswith("Lobbies") and A.locator(".rm-list").count() == 1)
+    A.get_by_role("tab", name="Leaderboard").click(); A.wait_for_selector("#mlb tr", timeout=8000)
+    check("Leaderboard is a tab of the same window", A.locator("[role=tab][aria-selected=true]").inner_text().strip().startswith("Leaderboard") and A.locator("#mlt button").count() >= 2 and A.locator(".wfoot").count() == 1)
+    A.get_by_role("tab", name="Lobbies").click(); check("and Lobbies brings the room list back", A.locator(".rm-list").count() == 1)
     ca.close()
 
     # ---- refusals show real reasons ----
@@ -230,7 +212,7 @@ with sync_playwright() as p:
     check("offline modes still work", pg.evaluate("(()=>{setup('ai');return CUR})()") == "setup")
     pg.evaluate("show('online')"); ctx.unroute("**/api/**"); pg.get_by_role("button", name="Try again").click()
     pg.wait_for_function("API.ok === true && Net.live === true", timeout=15000)
-    check("'Try again' recovers without reloading", pg.get_by_role("button", name=re.compile("Create room", re.I)).count() == 1)
+    check("'Try again' recovers without reloading", pg.get_by_role("button", name=re.compile("New room", re.I)).count() == 1)
     ctx.close()
 
     br.close()

@@ -48,7 +48,7 @@ with sync_playwright() as p:
     check("desktop never sees the rotate prompt", dp.evaluate("$('#rot').hidden"))
     check("home buttons carry faces: 5 players, 4 animals, a red and a blue person", dp.evaluate("(()=>{const b=[...document.querySelectorAll('.lead .stack')];return b.length===3 && b[0].querySelectorAll('img.av').length===5 && b[1].querySelectorAll('img.ai').length===4 && b[2].querySelectorAll('.pp').length===2})()"))
     dp.click("text=Play online"); dp.wait_for_timeout(400)
-    check("Play online opens the list of rooms straight away", dp.evaluate("CUR==='online' && $('#rooms').classList.contains('on') && !!$('#rooms .rm-list')")); dp.close()
+    check("Play online goes to the online window on its Lobbies tab", dp.evaluate("CUR==='online' && Net.tab==='lobbies'")); dp.close()
 
     pg2 = br.new_context(viewport={"width": 900, "height": 500}).new_page(); pg2.goto(B)
     pg2.click("#np button"); pg2.wait_for_timeout(300)
@@ -64,8 +64,8 @@ with sync_playwright() as p:
       Net.tab='lobbies';show('online');onl()})()"""
     ROOM = """(seat,o)=>{Net.room='K7QP92';RS={you:{seat},room:{code:'K7QP92',phase:'lobby',public:1,rk:0,spec:0,s:{n:11,tm:30,swp:1},seats:[{uid:'u1',name:'Ayesha',cc:'Pakistan',av:'a5',online:true,kind:'google',rating:1500,ready:true},o]}};Net.leave=()=>{Net.room=null;RS=null};Net.refresh=()=>onl();onl()}"""
     pg3 = br.new_context(viewport={"width": 1000, "height": 600}).new_page(); pg3.goto(B); pg3.evaluate(SETUP)
-    check("online menu is a column of big buttons", pg3.evaluate("document.querySelectorAll('#mp-side .play > button.g3d').length === 4"))
-    pg3.evaluate("openBoard()"); check("Leaderboard opens as a window with a cross", pg3.evaluate("$('#lbm').classList.contains('on') && !!$('#lbm .mdl-x')")); pg3.keyboard.press("Escape")
+    check("online screen is a tabbed window with Join by code and + New room", pg3.evaluate("document.querySelectorAll('[role=tab]').length === 2 && !!document.querySelector('.wfoot .jc input') && !!document.querySelector('button.newroom')"))
+    pg3.evaluate("mpTab('board')"); check("Leaderboard is a tab", pg3.evaluate("!!$('#mlb') && document.querySelector('[role=tab][aria-selected=true]').textContent.includes('Leaderboard')")); pg3.evaluate("mpTab('lobbies')")
     pg3.evaluate("diagnose()"); check("Test connection opens as a window with a cross", pg3.evaluate("$('#conn').classList.contains('on') && !!$('#conn .mdl-x')")); pg3.evaluate("$('#conn .mdl-x').click()")
     check("closing it hides it", pg3.evaluate("!$('#conn').classList.contains('on')"))
     pg3.evaluate("authDialog('up')"); pg3.wait_for_timeout(800); check("Create account floats centred with a cross", pg3.evaluate("(()=>{const r=$('#au .mdl').getBoundingClientRect();return !!$('#au .mdl-x') && r.top > 0 && r.bottom < innerHeight && Math.abs(r.left + r.width/2 - innerWidth/2) < 2})()")); pg3.evaluate("closeModal('au')")
@@ -75,10 +75,10 @@ with sync_playwright() as p:
     check("guest sees an I'm ready button in the bottom action bar", pg3.evaluate("/ready/i.test(document.querySelector('.rv-act .rv-go').innerText)"))
     check("room has big Chat, Lobbies and Settings buttons", pg3.evaluate("document.querySelectorAll('.tiles-b button.g3d').length === 3"))
     pg3.evaluate("roomsDrawer(true)")
-    check("rooms icon opens the full lobbies list in a window", pg3.evaluate("document.querySelectorAll('#rooms [data-c]').length === 2 && !!document.querySelector('#rooms .rm-b')"))
+    check("rooms icon opens the full lobbies list in a window", pg3.evaluate("document.querySelectorAll('#rooms [data-c]').length === 2 && !!document.querySelector('#rooms .rm-hd')"))
     pg3.keyboard.press("Escape"); check("Escape closes the lobbies window", pg3.evaluate("!$('#rooms').classList.contains('on')"))
     pg3.click("#bk"); pg3.wait_for_timeout(200)
-    check("Back from a waiting room lands on the lobbies", pg3.evaluate("!document.querySelector('#rv') && !!document.querySelector('#mp-side .play')"))
+    check("Back from a waiting room lands on the lobbies", pg3.evaluate("!document.querySelector('#rv') && !!document.querySelector('.wtabs')"))
 
     # ---- time control, side picker, lobby buttons ----
     pg4 = br.new_context(viewport={"width": 844, "height": 390}, is_mobile=True, has_touch=True).new_page(); pg4.goto(B)

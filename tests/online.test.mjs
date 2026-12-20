@@ -11,7 +11,7 @@ let passed = 0, failed = 0; const failures = [];
 rmSync(STATE, { recursive: true, force: true }); mkdirSync(STATE, { recursive: true });
 execSync(`npx wrangler d1 migrations apply hex --local --persist-to ${STATE}`, { stdio: 'ignore' });
 const dev = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--persist-to', STATE,
-  '--var', 'DISABLE_LIMITS:1', '--var', 'GRACE_MS:2500', '--var', 'JOIN_WAIT_MS:4000', '--var', 'QUEUE_MS:7000', '--var', 'POLL_TTL_MS:3000', '--var', 'CLOCK_MS_PER_SEC:100', '--var', 'COUNTDOWN_MS:1'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  '--var', 'DISABLE_LIMITS:1', '--var', 'GRACE_MS:2500', '--var', 'POLL_TTL_MS:3000', '--var', 'CLOCK_MS_PER_SEC:100', '--var', 'COUNTDOWN_MS:1'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; dev.stdout.on('data', d => log += d); dev.stderr.on('data', d => log += d);
 const stop = () => { try { dev.kill('SIGTERM'); execSync('pkill -x workerd || true'); } catch { } };
 process.on('exit', stop);
@@ -250,40 +250,6 @@ await test('a third person watches as a spectator', async () => {
   eq(c.you().seat, -1, 'spectator seat'); eq(c.you().color, 0, 'no colour'); A.closeAll(); Bp.closeAll(); C.closeAll();
 });
 
-await test('quick play pairs two searching players and starts the game by itself', async () => {
-  const P = await Player.make('P'), Q = await Player.make('Q');
-  const lp = P.open('/ws/lobby'), lq = Q.open('/ws/lobby');
-  await until(() => lp.open && lq.open, 3000, 'lobby sockets');
-  lp.send({ t: 'quick' }); lq.send({ t: 'quick' });
-  const mp = await until(() => lp.msgs.find(m => m.t === 'matched'), 8000, 'P matched'), mq = await until(() => lq.msgs.find(m => m.t === 'matched'), 8000, 'Q matched');
-  eq(mp.code, mq.code, 'same room'); const a = await P.join(mp.code), b = await Q.join(mq.code);
-  await until(() => a.room().phase === 'play' && b.room().phase === 'play', 4000, 'auto start');
-  eq(a.room().s.n, 11, 'quick settings'); eq(a.room().rk, 0, 'guests are unrated');
-  P.closeAll(); Q.closeAll();
-});
-
-await test('quick play: a match whose partner never shows up is cancelled', async () => {
-  const P = await Player.make('P'), Q = await Player.make('Q');
-  const lp = P.open('/ws/lobby'), lq = Q.open('/ws/lobby'); await until(() => lp.open && lq.open, 3000, 'sockets');
-  lp.send({ t: 'quick' }); lq.send({ t: 'quick' }); const m = await until(() => lp.msgs.find(x => x.t === 'matched'), 8000, 'matched');
-  const a = await P.join(m.code); await until(() => a.closed, 9000, 'room closes'); eq(a.closed.code, 4410, 'did not join code');
-  P.closeAll(); Q.closeAll();
-});
-
-await test('quick play: searching alone ends with a timeout message', async () => {
-  const P = await Player.make('P'); const l = P.open('/ws/lobby'); await until(() => l.open, 3000, 'socket');
-  l.send({ t: 'quick' }); await until(() => l.msgs.find(m => m.t === 'queued' && !m.off), 3000, 'queued');
-  const off = await until(() => l.msgs.find(m => m.t === 'queued' && m.off), 12000, 'timeout'); eq(off.why, 'timeout', 'reason'); P.closeAll();
-});
-
-await test('cancelling a search takes the player out of the queue', async () => {
-  const P = await Player.make('P'), Q = await Player.make('Q');
-  const lp = P.open('/ws/lobby'), lq = Q.open('/ws/lobby'); await until(() => lp.open && lq.open, 3000, 'sockets');
-  lp.send({ t: 'quick' }); await until(() => lp.msgs.find(m => m.t === 'queued'), 2000, 'queued');
-  lp.send({ t: 'cancel' }); await until(() => lp.msgs.find(m => m.t === 'queued' && m.off), 2000, 'cancelled');
-  lq.send({ t: 'quick' }); await sleep(4000); eq(lq.msgs.some(m => m.t === 'matched'), false, 'no ghost match'); P.closeAll(); Q.closeAll();
-});
-
 console.log('\n  HTTP fallback (for networks that block WebSockets)');
 await test('fallback echo needs no sign-in', async () => { const r = await http('POST', '/rt/ping', {}); eq(r.ok, 1, 'ping'); });
 await test('fallback refusals are readable too', async () => {
@@ -302,13 +268,6 @@ await test('fallback: a polling guest plays a full game against a WebSocket host
   await until(() => b.room().g.over === 1, 4000, 'guest sees the result'); eq(b.you().color, 2, 'guest colour');
   a.send({ t: 'chat', text: 'gg' }); await until(() => b.msgs.some(m => m.t === 'chat' && m.m.text === 'gg'), 4000, 'chat over polling');
   await b.leave(); A.closeAll();
-});
-await test('fallback: two polling players use quick play together', async () => {
-  const P = await Player.make('P'), Q = await Player.make('Q'); const lp = P.openPoll('/ws/lobby'), lq = Q.openPoll('/ws/lobby');
-  await until(() => lp.msgs.some(m => m.t === 'lobby') && lq.msgs.some(m => m.t === 'lobby'), 4000, 'lobby views');
-  lp.send({ t: 'quick' }); lq.send({ t: 'quick' });
-  const m = await until(() => lp.msgs.find(x => x.t === 'matched'), 9000, 'matched'); eq((await until(() => lq.msgs.find(x => x.t === 'matched'), 9000, 'Q matched')).code, m.code, 'same room');
-  const a = await P.joinPoll(m.code), b = await Q.joinPoll(m.code); await until(() => a.room().phase === 'play' && b.room().phase === 'play', 5000, 'auto start'); P.closeAll(); Q.closeAll();
 });
 await test('fallback: a polling player is told when the host removes them', async () => {
   const A = await Player.make('A'), Bp = await Player.make('B'); const { code } = await A.create();

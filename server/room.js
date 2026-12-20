@@ -5,7 +5,7 @@ import { rnd, normSettings, cleanChat, reject, bye, ms, json } from './util.js';
 import { VSock, pollTtl } from './vsock.js';
 const { dist, winPath, rpl } = R;
 
-const MAX_SPEC = 10, GRACE = 60e3, IDLE = 10 * 60e3, JOIN_WAIT = 30e3, MUTES = [5, 15, 60];
+const MAX_SPEC = 10, GRACE = 60e3, IDLE = 10 * 60e3, MUTES = [5, 15, 60];
 const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
 
 export class Room {
@@ -21,7 +21,6 @@ export class Room {
   get clockUnit() { return ms(this.env.CLOCK_MS_PER_SEC, 1000); }   // ms per clock second (tests run clocks fast)
   get countdown() { return ms(this.env.COUNTDOWN_MS, 3000); }   // 3-2-1 before the first move; no clock runs during it
   get idle() { return ms(this.env.IDLE_MS, IDLE); }
-  get joinWait() { return ms(this.env.JOIN_WAIT_MS, JOIN_WAIT); }
   color(seat) { return 1 + ((seat + this.r.flip) & 1); }          // seat 0 is red until sides are swapped
   seatOf(color) { return ((color - 1) + this.r.flip) & 1; }
   /* Open connections only: a socket that is closing must not count as "still online". */
@@ -56,7 +55,7 @@ export class Room {
   view() {
     const { r } = this, g = r.g;
     return {
-      code: r.code, public: r.public, rk: r.rk, auto: r.auto, s: r.s, phase: r.phase, flip: r.flip, gn: r.gn, host: r.host, sess: r.sess, rm: r.rematch,
+      code: r.code, public: r.public, rk: r.rk, s: r.s, phase: r.phase, flip: r.flip, gn: r.gn, host: r.host, sess: r.sess, rm: r.rematch,
       seats: r.seats.map(s => s && { uid: s.uid, name: s.name, av: s.av, cc: s.cc || '', rating: s.rating, kind: s.kind, ready: s.ready, online: this.online(s.uid) }),
       spec: this.socks().filter(w => w.deserializeAttachment().seat < 0).length,
       g: r.phase === 'lobby' ? null : { mv: g.mv, over: g.over, why: g.why || '', path: g.path || [], delta: g.delta || [0, 0], clk: this.clocks(), cd: g.mv.length || g.over ? 0 : Math.max(0, (g.t0 || 0) + this.countdown - Date.now()) },
@@ -91,13 +90,11 @@ export class Room {
       const b = await req.json();
       if (!b || !b.code || !b.host || !b.host.uid) return new Response('bad init', { status: 400 });
       this.r = {
-        code: b.code, host: b.host.uid, public: b.public ? 1 : 0, rk: b.rk ? 1 : 0, auto: b.auto ? 1 : 0, s: normSettings(b.s),
+        code: b.code, host: b.host.uid, public: b.public ? 1 : 0, rk: b.rk ? 1 : 0, s: normSettings(b.s),
         seats: [{ ...b.host, ready: true }, b.guest ? { ...b.guest, ready: true } : null],
         phase: 'lobby', flip: 0, gn: 0, sess: { w: [0, 0], n: 0 }, rematch: [0, 0], g: { mv: [], over: 0, path: [], deadline: 0 },
         dc: {}, chat: [], mute: {}, mc: {}, kicked: [], idleAt: Date.now() + this.idle, created: Date.now(),
       };
-      /* A quick-play match: both players were told to connect. Whoever does not show up within the join window is dropped. */
-      if (this.r.auto) for (const sd of this.r.seats) if (sd) this.r.dc[sd.uid] = Date.now() + this.joinWait;
       await this.save(); await this.schedule(); this.notify();
       return new Response('ok');
     }
@@ -117,16 +114,15 @@ export class Room {
     const r = this.r; if (!r) return { reject: [4404, 'That room does not exist or has closed'] };
     if (r.kicked.includes(p.uid)) return { reject: [4403, 'You were removed from this room'] };
     let seat = r.seats.findIndex(s => s && s.uid === p.uid);
-    if (seat < 0 && r.phase === 'lobby' && !r.seats[1] && p.uid !== r.host) { seat = 1; r.seats[1] = { ...p, ready: !!r.auto }; }
+    if (seat < 0 && r.phase === 'lobby' && !r.seats[1] && p.uid !== r.host) { seat = 1; r.seats[1] = { ...p, ready: false }; }
     if (seat < 0 && this.socks().filter(w => w.deserializeAttachment().seat < 0).length >= MAX_SPEC) return { reject: [4409, 'Room is full'] };
     if (seat >= 0) { delete r.dc[p.uid]; r.seats[seat] = { ...r.seats[seat], name: p.name, av: p.av, cc: p.cc || '', rating: p.rating }; }
     return { seat };
   }
-  /* Runs once a connection (of either kind) is attached: chat history, automatic start of a quick match, state to everyone. */
+  /* Runs once a connection (of either kind) is attached: chat history, state to everyone. */
   async joined(ws, seat) {
     const r = this.r; r.idleAt = 0;
     this.send(ws, { t: 'history', msgs: r.chat.filter(m => !m.spec || seat < 0) });
-    if (r.auto && r.phase === 'lobby' && r.seats[0] && r.seats[1] && this.online(r.seats[0].uid) && this.online(r.seats[1].uid)) this.start();
     await this.commit(r.phase === 'play' && r.g.mv.length === 0 ? { started: 1 } : {});
   }
 
@@ -199,7 +195,7 @@ export class Room {
     if (a.seat !== 0 || r.phase === 'play' || !this.rate(ws, 'set', 1, 1, 3)) return;
     r.s = normSettings(m.s); r.public = m.public ? 1 : 0;
     r.rk = m.rk && r.seats[1] && r.seats.every(s => s.kind !== 'guest') ? 1 : 0;
-    if (r.seats[1] && !r.auto) r.seats[1].ready = false;    // guest must agree to the new settings
+    if (r.seats[1]) r.seats[1].ready = false;    // guest must agree to the new settings
     await this.commit();
   }
   async on_ready(ws, a, m) {
@@ -254,7 +250,6 @@ export class Room {
   }
   async seatLeft(seat) {
     const { r } = this;
-    if (r.auto && r.phase === 'lobby') return this.close(4410, 'Your opponent did not join');
     if (seat === 1) r.seats[1] = null;
     else if (r.seats[1]) { r.seats[0] = { ...r.seats[1], ready: true }; r.seats[1] = null; r.host = r.seats[0].uid; for (const w of this.socks()) { const b = w.deserializeAttachment(); if (b.seat === 1) { b.seat = 0; w.serializeAttachment(b); } } }
     else return this.close();

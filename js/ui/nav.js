@@ -8,7 +8,7 @@ function np(){$('#np').innerHTML=`<button class="npb" onclick="pf('me')" aria-la
 /* Shows screen `id` (section #s-id) and runs its renderer, if it has one. */
 function show(id){
   if(id!==CUR)closeAll();if(id!='game'){cdStop();closeResult()}
-  CUR=id;if(Net.room&&id!='online'&&id!='game')Net.leave();if(Net.searching&&id!='online')Net.cancelQuick();$('#bk').style.visibility=id=='home'||id=='game'?'hidden':'visible';np();
+  CUR=id;if(Net.room&&id!='online'&&id!='game')Net.leave();$('#bk').style.visibility=id=='home'||id=='game'?'hidden':'visible';np();
   if(id!='game'&&!phone()){unlockTurn();if(document.fullscreenElement){try{document.exitFullscreen()}catch{}}}
   document.body.classList.toggle('ing',id=='game');fit();
   document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id=='s-'+id));scrollTo(0,0);

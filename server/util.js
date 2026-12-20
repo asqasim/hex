@@ -7,7 +7,7 @@ export const fail = (status, error, message) => json({ error, message }, status)
 
 /* Browsers cannot read the HTTP status of a failed WebSocket handshake, so every refusal is sent as a normal
    connection that is closed at once with an application code (4000+). The client turns the code into a message.
-   4401 sign in again, 4403 not allowed, 4404 no such room, 4409 room full, 4410 opponent did not join,
+   4401 sign in again, 4403 not allowed, 4404 no such room, 4409 room full,
    4429 too many requests, 4503 servers busy. Works in a Worker and in a Durable Object. */
 export function reject(code, reason) {
   const [client, server] = Object.values(new WebSocketPair());

@@ -4,7 +4,7 @@
    cannot tell the difference: both offer send(), close(), poke() and the same callbacks.
 
    Ending on purpose: the server sends {t:'bye',code,reason} (and closes with a 4000+ code): 4401 sign in again,
-   4403 not allowed, 4404 no such room, 4409 full, 4410 opponent did not join, 4429 too many, 4503 busy.
+   4403 not allowed, 4404 no such room, 4409 full, 4429 too many, 4503 busy.
    That is final, so there is no retry. Anything else (network drop, sleeping phone) is retried quietly. If a connection
    can never be established, `fail` is called after maxFail tries (a few more once it has worked at least once). */
 const CONNECT_MS = 5000;      // a WebSocket that is not open after this long counts as a failed attempt

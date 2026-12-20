@@ -119,11 +119,11 @@ function paintOver(){
   const add=(label,fn,cls,extra)=>list.push([label,btn(label,fn,cls,extra)]);
   let main=null;
   if(player){
-    if(b.gone||G.toLobby)main=['Find new opponent','newOpponent()','p'];
+    if(b.gone||G.toLobby)main=['Back to lobbies','toLobbies()','p'];
     else if(b.off)main=['Opponent disconnected','','',' disabled'];
     else if(a.wants)main=['Waiting for '+b.name+'…','','',' disabled'];
     else main=[b.wants?'Accept rematch':'Rematch','rematch()','p'+(b.wants?' beat':'')];
-    if(G.toLobby)add('Back to room','backToRoom()');else if(!b.gone)add('New opponent','newOpponent()');
+    if(G.toLobby)add('Back to room','backToRoom()');
   }else if(!on){
     if(G.cfg.tut){main=['Play a real game',"setup('ai')",'p'];add('Practice again','rematch()')}
     else{main=['Rematch','rematch()','p'];
@@ -131,7 +131,7 @@ function paintOver(){
       add('New setup',"setup(G.mode)")}
   }
   if(on)add('Chat','sheet()');
-  if(on)add('Lobbies','toLobbies()');
+  if(on&&!(b.gone||G.toLobby))add('Lobbies','toLobbies()');
   add('View board','viewBoard()');
   add('Menu','leave()');
   $('#ovacts').innerHTML=(main?btn(main[0],main[1],'main '+main[2],main[3]||''):'')+'<div class="more">'+list.map(x=>x[1]).join('')+'</div>';
@@ -140,8 +140,7 @@ function paintOver(){
   if(on)$('#ovacts').querySelectorAll('.more button').forEach(e=>{if(e.textContent=='Chat')e.insertAdjacentHTML('beforeend',`<b class="unb">${UN||''}</b>`)})
 }
 function quitRoom(){Net.leave();closeResult();clearInterval(TI);G=null;show('online')}
-function newOpponent(){quitRoom();Net.quick()}
-function toLobbies(){quitRoom();roomsDrawer(true)}
+function toLobbies(){Net.tab='lobbies';quitRoom()}
 function backToRoom(){closeResult();clearInterval(TI);G=null;Net.paneRoom=RS?RS.room.code:'';show('online')}
 function harder(){const c=G.cfg,l=c.lvl+1,names=c.names.slice();names[c.ai-1]=AIA[l].name;startGame({...c,lvl:l,names,keep:0})}
 /* Rematch swaps sides so players alternate who moves first; the score carries over. */

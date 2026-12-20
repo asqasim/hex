@@ -192,7 +192,7 @@ If a player cannot connect, ask them to open Multiplayer and press **Test connec
 
 Automated tests (they start their own local server):
 
-    npm run test        # server: rooms, games, reconnects, quick play (Node 22+)
+    npm run test        # server: rooms, games, reconnects (Node 22+)
     npm run test:ui     # browser: two players through the real screens (Python + Playwright, server running on :8799)
 
 ## Compatibility mode (networks that block WebSockets)

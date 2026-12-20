@@ -8,8 +8,8 @@ function demo(){
   const draw=()=>{$('#demo').innerHTML=svgBoard(n,c,path,k)};draw();
   DM=setInterval(()=>{if(!$('#s-home').classList.contains('on'))return;if(path.length){if(++w>9){c=new Uint8Array(n*n);path=[];t=1;w=0;k=-1;draw()}return}const e=[];c.forEach((v,i)=>v||e.push(i));k=e[Math.random()*e.length|0];c[k]=t;if(dist(c,n,t)==0)path=winPath(c,n,t)||[];t=3-t;draw()},420)
 }
-/* Play online goes straight to the open rooms: the Lobbies window opens over the menu. */
-function openOnline(){show('online');roomsDrawer(true)}
+/* Play online opens the Multiplayer window on its Lobbies tab: the open rooms are visible at once. */
+function openOnline(){Net.tab='lobbies';show('online')}
 const person=c=>`<i class="pp" style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21a8.2 8.2 0 0 1 16.4 0z"/></svg></i>`;
 /* A few players' faces on the online button, a different handful each time the menu is drawn. */
 const faces=()=>{const p=[];while(p.length<5){const i=AV[Math.random()*AV.length|0];if(!p.includes(i))p.push(i)}return p.map(i=>avSvg(i)).join('')};

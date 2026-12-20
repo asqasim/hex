@@ -1,14 +1,13 @@
-/* Lobby Durable Object: presence, the public room list, quick-play matchmaking and capacity limits.
+/* Lobby Durable Object: presence, the public room list and capacity limits.
    One instance ("main") serves everyone, which is plenty for a few hundred players.
 
    The lobby is only a directory. A room's own object is the source of truth: a listing here can be stale for a
    moment, so joining always goes to the room itself and createRoom (api.js) revives a room whose listing outlived it. */
-import { json, roomCode, rnd, reject, bye, ms } from './util.js';
+import { json, roomCode, rnd, reject, bye } from './util.js';
 import { VSock, pollTtl } from './vsock.js';
 
-const MAX_ROOMS = 60, MAX_SOCKETS = 300, PER_IP = 40, DAILY_GAMES = 3000, STALE = 2 * 36e5, QUEUE_MS = 120e3;
+const MAX_ROOMS = 60, MAX_SOCKETS = 300, PER_IP = 40, DAILY_GAMES = 3000, STALE = 2 * 36e5;
 const today = () => new Date().toISOString().slice(0, 10);
-const QUICK = { n: 11, tm: 300, swp: 1 };      // quick play always uses these settings
 
 export class Lobby {
   constructor(ctx, env) {
@@ -94,11 +93,11 @@ export class Lobby {
   /* Every public room, waiting ones first (newest first), then games in progress that can be watched. */
   view() {
     /* Public and private rooms are both listed. A private room is listed without its code: the row only carries an opaque
-       id, so joining it takes the 6-character code from the host. Quick-match rooms (unl) are never listed. */
-    const rooms = Object.values(this.rooms).filter(r => !r.unl && r.lid && !(r.phase === 'lobby' && r.away))     // a waiting room whose host has dropped is hidden until they return
+       id, so joining it takes the 6-character code from the host. */
+    const rooms = Object.values(this.rooms).filter(r => r.lid && !(r.phase === 'lobby' && r.away))     // a waiting room whose host has dropped is hidden until they return
       .sort((a, b) => (a.phase === 'lobby' && a.players < 2 ? 0 : 1) - (b.phase === 'lobby' && b.players < 2 ? 0 : 1) || b.ts - a.ts).slice(0, 40)
       .map(r => ({ id: r.lid, ...(r.public ? { code: r.code } : { priv: 1 }), host: r.host, hcc: r.hcc || '', n: r.n, tm: r.tm, swp: r.swp, rk: r.rk, players: r.players, phase: r.phase, spec: r.spec || 0 }));
-    return { t: 'lobby', online: this.users().size, rooms, queued: this.socks().filter(w => this.att(w).q).length };
+    return { t: 'lobby', online: this.users().size, rooms };
   }
   broadcast() { const m = JSON.stringify(this.view()); for (const w of this.socks()) { try { w.send(m); } catch { } } }
 
@@ -106,53 +105,19 @@ export class Lobby {
     if (typeof raw !== 'string' || raw.length > 500) return;
     const a = this.att(ws); let m; try { m = JSON.parse(raw); } catch { return; }
     const now = Date.now(); a.rl = (a.rl || []).filter(t => now - t < 5000); if (a.rl.length >= 10) return bye(ws, 4429, 'Too many requests'); a.rl.push(now);
-    if (m.t === 'quick') { a.q = { rk: a.kind !== 'guest' && m.rk ? 1 : 0, ts: now }; this.tell(ws, { t: 'queued' }); }
-    else if (m.t === 'cancel') { a.q = null; this.tell(ws, { t: 'queued', off: 1 }); }
-    else if (m.t === 'list') this.tell(ws, this.view());
+    if (m.t === 'list') this.tell(ws, this.view());
     ws.serializeAttachment(a); this.dirty();
   }
   webSocketClose(ws) { try { ws.close(); } catch { } this.dirty(); }
   webSocketError() { this.dirty(); }
 
-  /* Two waiting players can be paired when they want the same kind of game and their ratings are close. The allowed
-     gap starts at 100 and widens with every second of waiting; after 30 seconds anyone will do. */
-  fits(A, B, now) {
-    if (A.a.q.rk !== B.a.q.rk || A.a.uid === B.a.uid) return false;
-    const wait = (now - Math.min(A.a.q.ts, B.a.q.ts)) / 1000;
-    return wait >= 30 || Math.abs((A.a.rating || 1200) - (B.a.rating || 1200)) <= 100 + 30 * wait;
-  }
-  /* Opens the game room for a pair and tells both players. Returns false (and leaves both queued) if the room fails. */
-  async pair(A, B, now) {
-    const code = this.freshCode(), rk = A.a.q.rk;
-    const strip = a => ({ uid: a.uid, name: a.name, av: a.av, rating: a.rating, kind: a.kind, cc: a.cc || '' });
-    this.rooms[code] = { code, uid: A.a.uid, host: A.a.name, hcc: A.a.cc || '', public: 0, unl: 1, phase: 'lobby', ...QUICK, rk, players: 2, spec: 0, ts: now };
-    try {
-      const r = await this.env.ROOM.get(this.env.ROOM.idFromName(code)).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code, host: strip(A.a), guest: strip(B.a), public: 0, rk, auto: 1, s: QUICK }) });
-      if (!r.ok) throw new Error('status ' + r.status);
-    } catch (e) { console.error('quick match room failed', e && e.message); delete this.rooms[code]; return false; }
-    for (const x of [A, B]) { x.a.q = null; x.w.serializeAttachment(x.a); this.tell(x.w, { t: 'matched', code }); }
-    return true;
-  }
-
-  /* Runs while something is changing: refresh listings, expire searches, match waiting players, drop stale rooms. */
+  /* Runs while something is changing: refresh listings, drop stale rooms and polling players who left. */
   async alarm() {
-    const now = Date.now(), limit = ms(this.env.QUEUE_MS, QUEUE_MS);
+    const now = Date.now();
     this.sweepV();
     for (const c of Object.keys(this.rooms)) if (now - this.rooms[c].ts > STALE) delete this.rooms[c];
-    const waiting = this.socks().map(w => ({ w, a: this.att(w) })).filter(x => x.a.q);
-    for (const x of waiting) if (now - x.a.q.ts > limit) { x.a.q = null; x.w.serializeAttachment(x.a); this.tell(x.w, { t: 'queued', off: 1, why: 'timeout' }); }
-    const q = waiting.filter(x => x.a.q).sort((x, y) => x.a.q.ts - y.a.q.ts), used = new Set();
-    for (let i = 0; i < q.length; i++) {
-      if (used.has(i)) continue;
-      for (let j = i + 1; j < q.length; j++) {
-        if (used.has(j) || !this.fits(q[i], q[j], now)) continue;
-        if (await this.pair(q[i], q[j], now)) { used.add(i); used.add(j); break; }
-      }
-    }
     await this.persist(); this.broadcast();
-    const searching = this.socks().some(w => this.att(w).q);
-    if (searching) await this.ctx.storage.setAlarm(Date.now() + 2000);
-    else if (this.v.size) await this.ctx.storage.setAlarm(Date.now() + 15e3);     // keep checking that polling players are still there
+    if (this.v.size) await this.ctx.storage.setAlarm(Date.now() + 15e3);     // keep checking that polling players are still there
     else if (this.socks().length || Object.keys(this.rooms).length) await this.ctx.storage.setAlarm(Date.now() + 10 * 60e3);
   }
 }

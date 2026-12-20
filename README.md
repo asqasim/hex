@@ -44,7 +44,7 @@ shown with `show('name')`; each screen has a matching `<section id="s-name">` in
 
 - Playable offline: board sizes 7 to 19, swap rule, chess-style time control, four AI levels, undo, replay,
   head-to-head session score with side swapping.
-- Online (needs the backend): guest and email accounts (Google sign-in is built but switched off), profiles, quick play, private and public rooms,
+- Online (needs the backend): guest and email accounts (Google sign-in is built but switched off), profiles, private and public rooms,
   invite links, in-room chat with replies, server-checked games with time control and reconnects, rematches
   with side swapping, ranked ratings, leaderboard, reports and an admin dashboard.
 - Phone play: on game start the app goes fullscreen and locks the orientation to landscape (Android Chrome). Where the
