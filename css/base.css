@@ -11,21 +11,21 @@
 }
 :root {
   color-scheme: dark;
-  --stage: #170842;    /* table */
-  --pn: #34197f;       /* panels */
-  --pn2: #4a2da0;     /* buttons, headers, raised surfaces */
-  --in: #12062e;       /* inputs and lists */
-  --ln: #12062e;       /* borders */
-  --ln2: #5a3bb8;      /* hairlines */
+  --stage: #0d2a30;    /* table */
+  --pn: #17434b;       /* panels */
+  --pn2: #1f5a64;     /* buttons, headers, raised surfaces */
+  --in: #0a1e22;       /* inputs and lists */
+  --ln: #07181c;       /* borders */
+  --ln2: #2f7580;      /* hairlines */
   --tx: #ffffff;
-  --mu: #cdbbff;
+  --mu: #a6d6dd;
   --hi: #ffe35a;       /* the one accent: primary actions, selection */
   --hit: #4a2400;      /* text on --hi */
   --lk: #ffe35a;
   --r: #e0303f;        /* red player */
   --b: #1f86e6;        /* blue player */
   --ok: #7db487;
-  --warn: #815fbb;
+  --warn: #70a2aa;
   --bad: #e07a76;
   --rad: 3px;
   /* safe areas as the player sees them (top, right, bottom, left); body.rot remaps them for sideways play */
@@ -122,7 +122,7 @@ main:has(#s-online.on) {
 }
 
 /* Landscape gate for upright phones (see rotGate in ui/viewport.js) */
-#rot { position: fixed; inset: 0; z-index: 100; display: grid; align-content: center; justify-items: center; gap: .9rem; padding: 1.5rem; text-align: center; background: radial-gradient(ellipse at 50% 40%, #1b122b, #0d0815); }
+#rot { position: fixed; inset: 0; z-index: 100; display: grid; align-content: center; justify-items: center; gap: .9rem; padding: 1.5rem; text-align: center; background: radial-gradient(ellipse at 50% 40%, #172426, #0a1113); }
 #rot[hidden] { display: none; }
 #rot h2 { margin: 0; font: 600 2.4rem var(--fc); letter-spacing: .04em; }
 #rot p { margin: 0; color: var(--mu); max-width: 26ch; }

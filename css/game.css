@@ -130,7 +130,7 @@ body.ing main {
   font-size: 12px;
   border-radius: 50%;
   object-fit: cover;
-  background-color: #281c3e;
+  background-color: #223538;
   box-shadow: 0 0 0 2px var(--c);
 }
 body.sh .pl .av {
@@ -160,7 +160,7 @@ body.sh .pl .av {
   box-shadow: 0 0 0 2px #ffffff22;
 }
 .ais button.p .av {
-  box-shadow: 0 0 0 2px var(--hit, #0f061f);
+  box-shadow: 0 0 0 2px var(--hit, #0b181a);
 }
 #gb {
   grid-area: board;
@@ -227,7 +227,7 @@ body.sh .pl .av {
 #cd[data-k="3"] { --n: #ef6a60; }
 #cd[data-k="2"] { --n: #66aaf0; }
 #cd[data-k="go"] { --n: #fff1cf; background: none; }
-#cd .num { grid-area: 1 / 1; font: 600 clamp(6rem, 34cqh, 15rem)/1 var(--fc); color: var(--n); -webkit-text-stroke: 3px #0b0417; text-shadow: 0 8px 0 #0b0417, 0 0 40px var(--n); animation: slam .9s cubic-bezier(.2, .9, .25, 1) both; }
+#cd .num { grid-area: 1 / 1; font: 600 clamp(6rem, 34cqh, 15rem)/1 var(--fc); color: var(--n); -webkit-text-stroke: 3px #081213; text-shadow: 0 8px 0 #081213, 0 0 40px var(--n); animation: slam .9s cubic-bezier(.2, .9, .25, 1) both; }
 #cd .ring { grid-area: 1 / 1; width: min(52cqh, 60vw); aspect-ratio: .866; background: var(--n); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 5%, 5% 27.5%, 5% 72.5%, 50% 95%, 95% 72.5%, 95% 27.5%, 50% 5%); opacity: 0; animation: burst .9s ease-out; }
 #cd .line { grid-area: 2 / 1; margin-top: .6rem; font: 600 clamp(1.2rem, 5cqh, 2rem) var(--fc); letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 2px 0 #000, 0 0 14px #000; }
 #cd[data-k="go"] .line { visibility: hidden; }
@@ -235,7 +235,7 @@ body.sh .pl .av {
 @keyframes burst { 0% { transform: scale(.4); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
 
 /* Result screen: covers the game, lettering and two players face to face */
-#ov { --t: var(--hi); position: absolute; inset: 0; z-index: 6; display: none; overflow: auto; background: radial-gradient(ellipse at 50% 40%, #120b1de0, #07080af5); }
+#ov { --t: var(--hi); position: absolute; inset: 0; z-index: 6; display: none; overflow: auto; background: radial-gradient(ellipse at 50% 40%, #0e181ae0, #07080af5); }
 #ov.on { display: grid; }
 #ov[data-r=win] { --t: #9be0a6; }
 #ov[data-r=lose] { --t: #f08a85; }
@@ -253,7 +253,7 @@ body.sh .pl .av {
 .duel-p.wants .st { color: var(--hi); }
 .duel-p.wants .av { box-shadow: 0 0 0 4px var(--hi), 0 0 28px var(--hi); }
 .duel-p.away .av { filter: grayscale(1); opacity: .5; }
-.hand { position: absolute; right: -16px; top: -12px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hi); color: var(--hit); box-shadow: 0 4px 0 #441f83; animation: raise .45s cubic-bezier(.2, 1.6, .4, 1) both, wave 1.1s .45s ease-in-out infinite; transform-origin: 50% 100%; }
+.hand { position: absolute; right: -16px; top: -12px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hi); color: var(--hit); box-shadow: 0 4px 0 #326870; animation: raise .45s cubic-bezier(.2, 1.6, .4, 1) both, wave 1.1s .45s ease-in-out infinite; transform-origin: 50% 100%; }
 .hand .mi { width: 26px; height: 26px; }
 @keyframes raise { from { transform: translateY(24px) scale(.2); opacity: 0; } }
 @keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(18deg); } 30% { transform: rotate(-14deg); } }
@@ -357,8 +357,8 @@ svg.bd {
   touch-action: manipulation;
 }
 svg.bd .rim {
-  fill: #130826;
-  stroke: #130826;
+  fill: #0e1e20;
+  stroke: #0e1e20;
   stroke-width: 7;
   stroke-linejoin: round;
 }
@@ -369,9 +369,9 @@ svg.bd .cg {
   stroke-width: .9;
 }
 svg.bd .c {
-  fill: #2d105e;
+  fill: #1f494f;
   fill-opacity: .13;
-  stroke: #250e4c;
+  stroke: #1a3b40;
   stroke-opacity: .7;
   stroke-width: 1.1;
   stroke-linejoin: round;

@@ -54,7 +54,7 @@ function paintDiag(rows) {
 function showDiag() { const d = $('#diag'); if (d && DIAG) d.innerHTML = DIAG + `<div class="row" style="margin-top:.8rem"><button class="g3d" onclick="diagnose()">Test again</button><button class="g3d" onclick="try{navigator.clipboard.writeText(DIAGT);toast('Report copied')}catch{toast('Could not copy')}">Copy report</button></div>`; }
 /* Switches the window's tab. */
 function mpTab(t) { Net.tab = t; Net.dlg = false; Net.note = ''; onl(); }
-function mpSel(c) { Net.sel = c; document.querySelectorAll('#rooms [data-c]').forEach(r => r.classList.toggle('sel', r.dataset.c === c)); }
+function mpSel(c) { Net.sel = c; document.querySelectorAll('.rm-list [data-c]').forEach(r => r.classList.toggle('sel', r.dataset.c === c)); }
 const normCode = v => String(v || '').trim().toUpperCase().replace(/[\s-]/g, '');
 const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
 /* Join a room by its code from anywhere (list, drawer, code box). Leaving a room you are in is part of it; leaving a game
@@ -133,8 +133,7 @@ function createForm() {
   const rank = canRank();
   return `<div class="mp-form" role="group" aria-label="Create room">
     <div class="mp-fr"><span class="lb">Visibility</span>${seg('rcPick', RC, 'pub', [[1, 'Public'], [0, 'Private']])}<small class="mu">${RC.pub ? 'Listed. Anyone can join.' : 'Listed with a lock. Joining needs the code.'}</small></div>
-    <div class="mp-fr"><span class="lb">Board size</span>${sizeOpts(RC.n, "rcPick.bind(0,'n')")}</div>
-    <div class="mp-fr"><span class="lb">Time per player</span>${timeOpts(RC.tm, "rcPick.bind(0,'tm')")}</div>
+    <div class="mp-fr wide">${rulesRow(RC.n, RC.tm, "rcPick.bind(0,'n')", "rcPick.bind(0,'tm')")}</div>
     ${rank ? `<div class="mp-fr"><span class="lb">Mode</span>${seg('rcPick', RC, 'rk', [[0, 'Casual'], [1, 'Ranked']])}</div>` : ''}
     ${swapSwitch(RC.swp, "rcPick('swp',+!RC.swp)")}
     <div class="mp-df"><button class="g3d p" onclick="rcCreate()">Create room</button><button class="flat" onclick="mpForm(false)">Cancel</button></div>
@@ -175,13 +174,11 @@ function setRoom(k, v) {
 /* The settings panel opens from the gear. The host edits; everyone else sees the rules. */
 function settingsPanel(r, host) {
   const bothGoogle = r.seats[1] && r.seats.every(x => x.kind != 'guest');
-  const opts = (list, cur, fmt) => list.map(v => `<option value="${v}" ${v == cur ? 'selected' : ''}>${fmt(v)}</option>`).join('');
   const body = host ? `<div class="rs">
       <div class="rf wide"><span>Visibility</span>${seg('setRoom', { pub: r.public }, 'pub', [[1, 'Public'], [0, 'Private']])}</div>
-      <label class="rf"><span>Board</span><select onchange="setRoom('n',+this.value)">${opts(SIZES, r.s.n, v => v + ' × ' + v)}</select></label>
-      <label class="rf"><span>Time control</span><select onchange="setRoom('tm',+this.value)">${opts(TIMES, r.s.tm, tf)}</select></label>
-      <label class="rf"><span>Mode</span><select ${bothGoogle ? '' : 'disabled title="Ranked games need two signed-in players"'} onchange="setRoom('rk',+this.value)"><option value="0">Casual</option><option value="1" ${r.rk ? 'selected' : ''}>Ranked</option></select></label>
-      <label class="rf chk"><input type="checkbox" ${r.s.swp ? 'checked' : ''} onchange="setRoom('swp',+this.checked)"> Swap rule</label>
+      <div class="rf wide">${rulesRow(r.s.n, r.s.tm, "setRoom.bind(0,'n')", "setRoom.bind(0,'tm')")}</div>
+      <div class="rf wide"><span>Mode</span>${bothGoogle ? seg('setRoom', { rk: r.rk }, 'rk', [[0, 'Casual'], [1, 'Ranked']]) : '<small class="mu">Ranked games need two signed-in players.</small>'}</div>
+      <div class="rf wide">${swapSwitch(r.s.swp, `setRoom('swp',${+!r.s.swp})`)}</div>
     </div>`
     : `<div class="chips"><span class="chip">${r.public ? 'Public' : 'Private'}</span><span class="chip">${r.s.n} × ${r.s.n}</span><span class="chip">${tmTxt(r.s.tm)}</span><span class="chip">Swap ${r.s.swp ? 'on' : 'off'}</span><span class="chip">${r.rk ? 'Ranked' : 'Casual'}</span></div>`;
   return `<div class="pop-bg" onclick="if(event.target===this)togSettings()"><div class="pop" role="dialog" aria-label="Room settings"><div class="pop-h"><b>Room settings</b><button class="ib" onclick="togSettings()" title="Close" aria-label="Close settings">${I.x}</button></div>${body}</div></div>`;

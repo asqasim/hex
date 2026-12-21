@@ -36,6 +36,18 @@ with sync_playwright() as p:
         check("chat input stays above the keyboard", rot or r <= vh - kb, r)
         if rot: check("chat sheet sits at the top of the phone, away from the keyboard", rect(pg, "#gs")[1] == 0 and rect(pg, "#gs")[3] < vh - kb)
         ctx.close()
+    # ---- board size and time are steppers, not a button per value ----
+    st = br.new_context(viewport={"width": 1100, "height": 750}).new_page(); st.goto(B); st.wait_for_timeout(300)
+    st.evaluate("LS.set('su',{});SU.n=11;SU.tm=0;setup('ai')"); st.wait_for_timeout(300)
+    check("setup has a Board size stepper and a Time stepper, and no row of option buttons", st.evaluate("document.querySelectorAll('#s-setup .stp').length === 2 && document.querySelectorAll('#s-setup button.opt').length === 0 && document.querySelectorAll('#s-setup select').length === 0"))
+    st.evaluate("document.querySelectorAll('#s-setup .stp')[0].querySelectorAll('.stp-b')[1].click()"); st.wait_for_timeout(150)
+    check("+ moves the board size to the next one (11 to 13) and the preview follows", st.evaluate("SU.n === 13 && document.querySelector('#spb .bd')!==null && document.querySelector('.stp-v b').textContent === '13\u00d713'"))
+    st.evaluate("su('n',7)"); st.wait_for_timeout(100)
+    check("at the smallest size the - button is disabled", st.evaluate("document.querySelectorAll('#s-setup .stp')[0].querySelectorAll('.stp-b')[0].disabled"))
+    st.evaluate("document.querySelectorAll('#s-setup .stp')[1].querySelectorAll('.stp-b')[1].click()"); st.wait_for_timeout(100)
+    check("the time stepper goes from No timer to 1 min", st.evaluate("SU.tm === 60 && document.querySelectorAll('.stp-v b')[1].textContent === '1 min'"))
+    st.close()
+
     # ---- landscape gate: an upright phone is asked to turn, and the gate lifts when it is turned ----
     gp = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True).new_page(); gp.goto(B); gp.wait_for_timeout(300)
     check("an upright phone sees the rotate prompt over the main menu", gp.evaluate("!$('#rot').hidden && getComputedStyle($('#rot')).display !== 'none'") and gp.locator("#rot >> text=Rotate screen").count() == 1)
